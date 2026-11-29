@@ -40,6 +40,7 @@ def after_migrate_setup():
 	set_default_print_formats()
 	ensure_bill_workflows()
 	ensure_workspace_dashboard()
+	ensure_autoincrement_tables()
 	frappe.db.commit()
 
 
@@ -50,6 +51,12 @@ DEFAULT_PRINT_FORMATS = (
 	("Other Weight", "General Weighment Slip Print"),
 	("Diesel Issue Entry", "Diesel Issue Slip"),
 	("Tractor Contractor Bill", "Tractor Contractor Bill Print"),
+	# Farmer Bill has two formats; the pad one is what is actually printed
+	("Farmer Bill", "Farmer Bill Pad Print"),
+	("Todani Contractor Bill", "Todani Contractor Bill Print"),
+	("Agent Bill", "Agent Bill Print"),
+	("Weighbridge Payment", "Cheque Issue Voucher"),
+	("Weighbridge Advance", "Weighbridge Advance Print"),
 )
 
 
@@ -288,3 +295,49 @@ def ensure_workspace_dashboard():
 		"parenttype": "Workspace", "parentfield": "custom_blocks",
 		"custom_block_name": DASHBOARD_BLOCK, "label": DASHBOARD_BLOCK, "idx": 1,
 	}).insert(ignore_permissions=True)
+
+
+def ensure_autoincrement_tables():
+	"""Give every Autoincrement doctype the sequence and bigint name column it needs.
+
+	Frappe only builds those when the table is first created. A doctype that is switched to
+	Autoincrement later - as Farmer Bill, Weighment Slip, Diesel Issue Entry and Tractor
+	Contractor Bill were - keeps its varchar name column and gets no sequence, so the first
+	"+ New" fails with "Unknown SEQUENCE". Idempotent, so it simply does nothing once set up.
+	"""
+	doctypes = frappe.get_all(
+		"DocType",
+		filters={"module": "Vyavantra Weighbridge", "naming_rule": "Autoincrement", "issingle": 0},
+		pluck="name",
+	)
+	for doctype in doctypes:
+		table = "tab" + doctype
+
+		# 1. the sequence the next id is read from
+		frappe.db.create_sequence(doctype, check_not_exists=True)
+
+		# 2. the column itself. Only safe while every existing name is already a number -
+		#    a leftover "FB-2026-00004" cannot become a bigint.
+		col = frappe.db.sql(
+			"""select data_type from information_schema.columns
+			where table_schema = %s and table_name = %s and column_name = 'name'""",
+			(frappe.conf.db_name, table),
+		)
+		if col and col[0][0].lower() not in ("bigint", "int"):
+			non_numeric = frappe.db.sql(
+				f"select name from `{table}` where name regexp '[^0-9]' limit 1"
+			)
+			if non_numeric:
+				frappe.log_error(
+					title="Autoincrement name column not converted",
+					message=(
+						f"{doctype} still holds non-numeric ids such as {non_numeric[0][0]}. "
+						"Remove or rename them, then migrate again."
+					),
+				)
+				continue
+			frappe.db.change_column_type(doctype, "name", "bigint", nullable=False)
+
+		# 3. point the sequence past whatever is already there
+		max_id = frappe.db.sql(f"select max(cast(name as unsigned)) from `{table}`")[0][0] or 0
+		frappe.db.set_next_sequence_val(doctype, int(max_id), is_val_used=True)
