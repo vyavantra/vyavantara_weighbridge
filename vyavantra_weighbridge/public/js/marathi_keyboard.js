@@ -31,30 +31,42 @@ const CONSONANT_ROWS = [
 const NUMERALS = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९", "।"];
 
 // ─── Composed-text helpers ─────────────────────────────────────────────────
+//
+// Everything here writes through the dialog's model (d.set_value) rather than straight to
+// the <textarea>. Frappe re-renders a control whenever the layout refreshes - and ticking
+// "Show manual click-keyboard" does exactly that, because the keyboard has a depends_on -
+// and a refresh puts the model's value back into the box. Text written only to the DOM is
+// wiped at that moment, which is why clicked letters used to vanish.
 
-function insert_at_cursor($textarea, text) {
-	const el = $textarea.get(0);
-	const start = el.selectionStart ?? el.value.length;
-	const end = el.selectionEnd ?? el.value.length;
-	el.value = el.value.slice(0, start) + text + el.value.slice(end);
-	const pos = start + text.length;
+function compose_el(d) {
+	return d.fields_dict.text.$input.get(0);
+}
+
+// Put `value` in the composed box and leave the caret at `pos`.
+function set_compose(d, value, pos) {
+	d.set_value("text", value);
+	const el = compose_el(d);
 	el.focus();
 	el.setSelectionRange(pos, pos);
 }
 
-function backspace_at_cursor($textarea) {
-	const el = $textarea.get(0);
+function insert_at_cursor(d, text) {
+	const el = compose_el(d);
 	const start = el.selectionStart ?? el.value.length;
 	const end = el.selectionEnd ?? el.value.length;
-	el.focus();
+	set_compose(d, el.value.slice(0, start) + text + el.value.slice(end), start + text.length);
+}
+
+function backspace_at_cursor(d) {
+	const el = compose_el(d);
+	const start = el.selectionStart ?? el.value.length;
+	const end = el.selectionEnd ?? el.value.length;
 	if (start !== end) {
-		el.value = el.value.slice(0, start) + el.value.slice(end);
-		el.setSelectionRange(start, start);
+		set_compose(d, el.value.slice(0, start) + el.value.slice(end), start);
 		return;
 	}
 	if (!start) return;
-	el.value = el.value.slice(0, start - 1) + el.value.slice(start);
-	el.setSelectionRange(start - 1, start - 1);
+	set_compose(d, el.value.slice(0, start - 1) + el.value.slice(start), start - 1);
 }
 
 // ─── Manual click-keyboard (fallback) ──────────────────────────────────────
@@ -105,7 +117,18 @@ function fetch_suggestions(word, callback) {
 // `english_word` (what was actually typed) is always offered too, as the last option, in case
 // none of the Marathi suggestions are right and the word should stay in English (a name, an
 // abbreviation, a code, ...).
-function render_suggestions($box, suggestions, english_word, on_pick) {
+// The suggestion buttons live in their own container inside the HTML field. A refresh resets
+// that field to its `options`, so the container is looked up (and re-created if it went) on
+// every render instead of being held onto.
+function suggest_box(d) {
+	const $wrapper = d.fields_dict.suggestions_html.$wrapper;
+	let $box = $wrapper.find(".wbs-mrsuggest-box");
+	if (!$box.length) $box = $('<div class="wbs-mrsuggest-box"></div>').appendTo($wrapper);
+	return $box;
+}
+
+function render_suggestions(d, suggestions, english_word, on_pick) {
+	const $box = suggest_box(d);
 	const all = suggestions.slice();
 	if (english_word && !all.includes(english_word)) all.push(english_word);
 	if (!all.length) {
@@ -122,30 +145,33 @@ function render_suggestions($box, suggestions, english_word, on_pick) {
 }
 
 function setup_type_and_suggest(d) {
-	const $type = d.fields_dict.type_box.$input;
-	const $suggest_box = d.fields_dict.suggestions_html.$wrapper;
+	// looked up each time: a layout refresh can replace the control's <input>, and a reference
+	// held from setup would then point at a detached element that no longer accepts typing.
+	const type_input = () => d.fields_dict.type_box.$input;
 	let current_suggestions = [];
 
 	function accept(word) {
-		insert_at_cursor(d.fields_dict.text.$input, word + " ");
-		$type.val("");
+		insert_at_cursor(d, word + " ");
+		// clear the model too, not just the box - otherwise the next refresh puts the accepted
+		// word straight back and the second word cannot be typed
+		d.set_value("type_box", "");
 		current_suggestions = [];
-		render_suggestions($suggest_box, [], "", accept);
-		$type.focus();
+		render_suggestions(d, [], "", accept);
+		type_input().focus();
 	}
 
-	$type.on("input", () => {
-		const word = $type.val().trim();
+	d.$wrapper.on("input", '[data-fieldname="type_box"] input', () => {
+		const word = (type_input().val() || "").trim();
 		fetch_suggestions(word, (suggestions) => {
 			current_suggestions = suggestions;
-			render_suggestions($suggest_box, suggestions, word, accept);
+			render_suggestions(d, suggestions, word, accept);
 		});
 	});
 
-	$type.on("keydown", (e) => {
+	d.$wrapper.on("keydown", '[data-fieldname="type_box"] input', (e) => {
 		if (e.key !== " " && e.key !== "Enter") return;
 		e.preventDefault();
-		const word = $type.val().trim();
+		const word = (type_input().val() || "").trim();
 		if (!word) return;
 		accept(current_suggestions.length ? current_suggestions[0] : word);
 	});
@@ -179,7 +205,7 @@ function open_marathi_keyboard() {
 		],
 		primary_action_label: __("Copy"),
 		primary_action() {
-			const value = d.fields_dict.text.$input.val() || "";
+			const value = d.get_value("text") || "";
 			if (!value) {
 				frappe.show_alert({ message: __("Nothing to copy yet"), indicator: "orange" });
 				return;
@@ -189,20 +215,23 @@ function open_marathi_keyboard() {
 		},
 		secondary_action_label: __("Clear"),
 		secondary_action() {
-			d.fields_dict.text.$input.val("").focus();
+			d.set_value("text", "");
+			d.fields_dict.text.$input.focus();
 		},
 	});
 
 	d.$wrapper.addClass("wbs-mrkeyboard-dialog");
-	d.$wrapper.find(".wbs-mrkey").on("click", function () {
+	// delegated, not bound to the buttons themselves: ticking "Show manual click-keyboard"
+	// re-renders that HTML field and replaces every button, which dropped the old handlers
+	d.$wrapper.on("click", ".wbs-mrkey", function () {
 		const action = $(this).data("action");
-		if (action === "backspace") return backspace_at_cursor(d.fields_dict.text.$input);
-		if (action === "space") return insert_at_cursor(d.fields_dict.text.$input, " ");
-		insert_at_cursor(d.fields_dict.text.$input, $(this).data("ch"));
+		if (action === "backspace") return backspace_at_cursor(d);
+		if (action === "space") return insert_at_cursor(d, " ");
+		insert_at_cursor(d, $(this).data("ch"));
 	});
 
 	setup_type_and_suggest(d);
-	d.fields_dict.suggestions_html.$wrapper.hide();
+	suggest_box(d).hide();
 
 	d.show();
 	setTimeout(() => d.fields_dict.type_box.$input.focus(), 200);
