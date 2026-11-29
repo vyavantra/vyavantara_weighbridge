@@ -19,16 +19,7 @@
   "report_company_name",
   "report_phone",
   "cb_rh",
-  "report_address",
-  "sb_pad_alignment",
-  "ws_offset_x",
-  "ws_offset_y",
-  "cb_pad_1",
-  "gws_offset_x",
-  "gws_offset_y",
-  "cb_pad_2",
-  "fb_offset_x",
-  "fb_offset_y"
+  "report_address"
  ],
  "fields": [
   {
@@ -120,56 +111,6 @@
    "label": "Cane Purchase Account",
    "options": "Account",
    "description": "Paid To of a new Farmer Bill; it can be changed on each bill"
-  },
-  {
-   "fieldname": "sb_pad_alignment",
-   "fieldtype": "Section Break",
-   "label": "Print Pad Alignment",
-   "description": "The slips print onto pre-printed pads: only the values are printed, so they have to land in the pad's blanks. Nudge in millimetres - positive moves right / down, negative moves left / up. Print one slip, see where it sits, adjust, print again."
-  },
-  {
-   "fieldname": "ws_offset_x",
-   "fieldtype": "Float",
-   "label": "Weighment Slip - X (mm)",
-   "precision": "1"
-  },
-  {
-   "fieldname": "ws_offset_y",
-   "fieldtype": "Float",
-   "label": "Weighment Slip - Y (mm)",
-   "precision": "1"
-  },
-  {
-   "fieldname": "cb_pad_1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "gws_offset_x",
-   "fieldtype": "Float",
-   "label": "Other Weight Slip - X (mm)",
-   "precision": "1"
-  },
-  {
-   "fieldname": "gws_offset_y",
-   "fieldtype": "Float",
-   "label": "Other Weight Slip - Y (mm)",
-   "precision": "1"
-  },
-  {
-   "fieldname": "cb_pad_2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "fb_offset_x",
-   "fieldtype": "Float",
-   "label": "Farmer Bill - X (mm)",
-   "precision": "1"
-  },
-  {
-   "fieldname": "fb_offset_y",
-   "fieldtype": "Float",
-   "label": "Farmer Bill - Y (mm)",
-   "precision": "1"
   }
  ],
  "index_web_pages_for_search": 1,
