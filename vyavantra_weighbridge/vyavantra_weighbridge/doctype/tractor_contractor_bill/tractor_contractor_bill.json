@@ -1,6 +1,6 @@
 {
  "actions": [],
- "autoname": "naming_series:TCB-.YYYY.-.#####",
+ "autoname": "autoincrement",
  "creation": "2026-10-31 15:00:00",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -48,7 +48,6 @@
   "journal_entry",
   "payment_entry",
   "workflow_status",
-  "naming_series",
   "amended_from"
  ],
  "fields": [
@@ -200,7 +199,7 @@
    "read_only": 1
   },
   {
-   "description": "Extra diesel not tied to any weighment slip — added to Total Diesel Qty",
+   "description": "Extra diesel not tied to any weighment slip \u2014 added to Total Diesel Qty",
    "fieldname": "other_diesel_qty",
    "fieldtype": "Float",
    "label": "Extra Diesel (Litre)"
@@ -344,14 +343,6 @@
    "read_only": 1
   },
   {
-   "default": "TCB-.YYYY.-.#####",
-   "fieldname": "naming_series",
-   "fieldtype": "Select",
-   "hidden": 1,
-   "label": "Naming Series",
-   "options": "TCB-.YYYY.-.#####"
-  },
-  {
    "fieldname": "amended_from",
    "fieldtype": "Link",
    "label": "Amended From",
@@ -369,7 +360,7 @@
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Tractor Contractor Bill",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "Autoincrement",
  "owner": "Administrator",
  "permissions": [
   {

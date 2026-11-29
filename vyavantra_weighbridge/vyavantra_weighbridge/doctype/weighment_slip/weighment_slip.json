@@ -1,6 +1,6 @@
 {
  "actions": [],
- "autoname": "naming_series:WS-.YYYY.-.#####",
+ "autoname": "autoincrement",
  "creation": "2026-11-02 00:35:16.909012",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -64,7 +64,6 @@
   "sb_remarks",
   "correction_reason",
   "remarks",
-  "naming_series",
   "amended_from",
   "tab_weights",
   "gross_weight",
@@ -206,7 +205,7 @@
    "options": "Cane Variety"
   },
   {
-   "default": "कार्यक्षेत्रातील",
+   "default": "\u0915\u093e\u0930\u094d\u092f\u0915\u094d\u0937\u0947\u0924\u094d\u0930\u093e\u0924\u0940\u0932",
    "fieldname": "delivery_type",
    "fieldtype": "Link",
    "in_standard_filter": 1,
@@ -423,14 +422,6 @@
    "label": "Remarks"
   },
   {
-   "default": "WS-.YYYY.-.#####",
-   "fieldname": "naming_series",
-   "fieldtype": "Select",
-   "hidden": 1,
-   "label": "Naming Series",
-   "options": "WS-.YYYY.-.#####"
-  },
-  {
    "fieldname": "amended_from",
    "fieldtype": "Link",
    "label": "Amended From",
@@ -562,7 +553,7 @@
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Weighment Slip",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "Autoincrement",
  "owner": "Administrator",
  "permissions": [
   {

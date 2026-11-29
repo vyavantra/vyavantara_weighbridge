@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "naming_series:DIE-.YYYY.-.#####",
+ "autoname": "autoincrement",
  "creation": "2026-10-29 22:00:15.312535",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -14,7 +14,6 @@
   "column_break_wtim",
   "disel_pavati_no",
   "tractor_number",
-  "naming_series",
   "column_break_tlzb",
   "disel_receiver_name",
   "weighment_slip",
@@ -108,13 +107,6 @@
    "read_only": 1
   },
   {
-   "fieldname": "naming_series",
-   "fieldtype": "Select",
-   "hidden": 1,
-   "label": "Naming Series",
-   "options": "DIE-.YYYY.-.#####"
-  },
-  {
    "fieldname": "column_break_tlzb",
    "fieldtype": "Column Break"
   },
@@ -131,7 +123,7 @@
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Diesel Issue Entry",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "Autoincrement",
  "owner": "Administrator",
  "permissions": [
   {

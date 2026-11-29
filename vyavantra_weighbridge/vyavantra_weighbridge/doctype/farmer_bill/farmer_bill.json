@@ -1,6 +1,6 @@
 {
  "actions": [],
- "autoname": "naming_series:FB-.YYYY.-.#####",
+ "autoname": "autoincrement",
  "creation": "2026-10-31 15:00:00",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -40,7 +40,6 @@
   "outstanding_amount",
   "payment_status",
   "approval_status",
-  "naming_series",
   "amended_from",
   "column_break_poyn",
   "total_amount",
@@ -280,14 +279,6 @@
    "read_only": 1
   },
   {
-   "default": "FB-.YYYY.-.#####",
-   "fieldname": "naming_series",
-   "fieldtype": "Select",
-   "hidden": 1,
-   "label": "Naming Series",
-   "options": "FB-.YYYY.-.#####"
-  },
-  {
    "fieldname": "amended_from",
    "fieldtype": "Link",
    "label": "Amended From",
@@ -355,7 +346,7 @@
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Farmer Bill",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "Autoincrement",
  "owner": "Administrator",
  "permissions": [
   {
