@@ -6,9 +6,20 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import cstr, flt
 
 BILL_DOCTYPES = ("Farmer Bill", "Tractor Contractor Bill", "Todani Contractor Bill", "Agent Bill")
+
+
+def same_doc(a, b):
+	"""Whether two document names are the same one.
+
+	The bills are named by autoincrement, so their own name is an integer, while a Link
+	column pointing at them holds the very same name as text. Compared directly, 2 and "2"
+	are not equal, which would quietly leave slips flagged to a bill that no longer holds
+	them. Comparing as text keeps the two sides on the same footing.
+	"""
+	return bool(a) and bool(b) and cstr(a) == cstr(b)
 
 
 class SlipBill(Document):
@@ -37,7 +48,7 @@ class SlipBill(Document):
 
 	def before_submit(self):
 		if not self.slips:
-			frappe.throw(_("No weighment slips to bill. Use 'Fetch Weighment Slips'."))
+			frappe.throw(_("No weighment slips to bill. Check the dates and the party - there may be nothing unbilled in that period."))
 		self.check_balances()
 		if flt(self.net_payable) < 0:
 			frappe.throw(_("Net Payable cannot be negative. Reduce the deductions."))
@@ -47,25 +58,25 @@ class SlipBill(Document):
 			)
 			if not slip or slip.docstatus != 1:
 				frappe.throw(_("Row {0}: Weighment Slip {1} is not submitted").format(row.idx, row.slip))
-			if slip.get(self.flag_field) and slip.get(self.flag_field) != self.name:
+			if slip.get(self.flag_field) and not same_doc(slip.get(self.flag_field), self.name):
 				frappe.throw(
 					_("Row {0}: Weighment Slip {1} is already billed in {2}").format(
 						row.idx, row.slip, slip.get(self.flag_field)
 					)
 				)
-			if slip.get(self.slip_party_field) != self.get(self.party_field):
+			if cstr(slip.get(self.slip_party_field)) != cstr(self.get(self.party_field)):
 				frappe.throw(_("Row {0}: Weighment Slip {1} belongs to another party").format(row.idx, row.slip))
 
 	def on_submit(self):
 		for row in self.slips:
-			frappe.db.set_value("Weighment Slip", row.slip, self.flag_field, self.name, update_modified=False)
+			frappe.db.set_value("Weighment Slip", row.slip, self.flag_field, cstr(self.name), update_modified=False)
 		self.adjust_balances(-1)
 
 	def on_cancel(self):
 		if flt(self.paid_amount):
 			frappe.throw(_("Cancel the payments made against this bill first"))
 		for row in self.slips:
-			if frappe.db.get_value("Weighment Slip", row.slip, self.flag_field) == self.name:
+			if same_doc(frappe.db.get_value("Weighment Slip", row.slip, self.flag_field), self.name):
 				frappe.db.set_value("Weighment Slip", row.slip, self.flag_field, None, update_modified=False)
 		self.adjust_balances(1)
 
@@ -102,6 +113,35 @@ class SlipBill(Document):
 			self.payment_status = "Partly Paid"
 
 	# --- slips ------------------------------------------------------------------------
+	def available_slip_names(self):
+		"""Submitted slips of this party in the period that nothing else has taken.
+
+		A slip is taken either by a submitted bill - which stamps the flag field on it - or by
+		another bill that is only saved, whose rows hold it without any flag. Both have to be
+		excluded, otherwise a farmer billed for 2 of his 5 slips would have those 2 pulled into
+		the next bill as well.
+		"""
+		child = self.meta.get_field("slips").options
+		return frappe.db.sql_list(
+			"""
+			select ws.name from `tabWeighment Slip` ws
+			where ws.docstatus = 1
+			  and ws.`{slip_party}` = %(party)s
+			  and ws.slip_date between %(from_date)s and %(to_date)s
+			  and ifnull(ws.`{flag}`, '') = ''
+			  and not exists (
+				select 1 from `tab{child}` c
+				inner join `tab{bill}` b on b.name = c.parent
+				where c.parenttype = %(bill)s and c.slip = ws.name
+				  and b.docstatus < 2 and b.name != %(current)s
+			  )
+			order by ws.slip_date, ws.serial_no, ws.name
+			""".format(slip_party=self.slip_party_field, flag=self.flag_field,
+					   child=child, bill=self.doctype),
+			{"party": cstr(self.get(self.party_field)), "from_date": self.from_date, "to_date": self.to_date,
+			 "bill": self.doctype, "current": self.name or ""},
+		)
+
 	@frappe.whitelist()
 	def fetch_slips(self):
 		party = self.get(self.party_field)
@@ -109,12 +149,7 @@ class SlipBill(Document):
 			frappe.throw(_("Select the party, From Date and To Date first"))
 		slips = frappe.get_all(
 			"Weighment Slip",
-			filters={
-				"docstatus": 1,
-				self.slip_party_field: party,
-				"slip_date": ["between", [self.from_date, self.to_date]],
-				self.flag_field: ["is", "not set"],
-			},
+			filters={"name": ["in", self.available_slip_names() or [""]]},
 			fields=["name", "slip_date", "vehicle_no", "village", "net_cane_weight", "cane_rate",
 					"transport_rate", "todani_rate", "farakt_rate"],
 			order_by="slip_date, serial_no, name",
@@ -231,6 +266,10 @@ class SlipBill(Document):
 			"reference_no": self.reference_no, "reference_date": self.reference_date,
 			"cost_center": cost_center, "custom_remarks": 1, "remarks": remarks,
 		})
+		# carry the mode through to the accounting, so the bank reconciliation and the
+		# payment reports show how the money went out, not just that it did
+		if self.meta.has_field("mode_of_payment") and self.get("mode_of_payment"):
+			entry.mode_of_payment = self.mode_of_payment
 		# whoever may Pay the bill books its payment, with or without a role on the accounting documents
 		for doc in (purchase, entry):
 			doc.flags.ignore_permissions = True
@@ -302,3 +341,94 @@ def get_or_create_supplier(party_doctype, party, name_field, supplier_group):
 	}).insert(ignore_permissions=True)
 	frappe.db.set_value(party_doctype, party, "supplier", supplier.name, update_modified=False)
 	return supplier.name
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def parties_with_unbilled_slips(doctype, txt, searchfield, start, page_len, filters):
+	"""Link query for the party field on a bill: only parties there is something to bill.
+
+	A party is offered while it still has a submitted weighment slip in the chosen period that
+	nothing has taken - taken meaning either flagged by a submitted bill, or sitting in the rows
+	of a bill that is merely saved. So a party billed for only some of his slips keeps appearing
+	until the rest are billed too, and drops out only once nothing of his is left in the period.
+	The bill being edited is ignored, otherwise its own party would disappear from its own field.
+
+	filters: bill_doctype, from_date, to_date, current (the bill's name, may be empty),
+	         plus any plain equals/in filters for the party master (contractor_type ...).
+	"""
+	from frappe.model.base_document import get_controller
+
+	filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
+	bill_doctype = filters.pop("bill_doctype", None)
+	from_date = filters.pop("from_date", None)
+	to_date = filters.pop("to_date", None)
+	current = filters.pop("current", None) or ""
+	if not (bill_doctype and from_date and to_date):
+		return []
+
+	ctrl = get_controller(bill_doctype)
+	slip_party = ctrl.slip_party_field
+	flag = ctrl.flag_field
+	party_field = ctrl.party_field
+	# Todani and Agent bills do not declare party_name_field, so fall back to the master's own
+	# title field - without a second column the dropdown would show bare ids like "223".
+	child = frappe.get_meta(bill_doctype).get_field("slips").options
+	name_field = ctrl.party_name_field or frappe.get_meta(doctype).title_field
+	if name_field and not frappe.get_meta(doctype).get_field(name_field):
+		name_field = None
+	if not (slip_party and flag and party_field):
+		return []
+
+	frappe.has_permission(doctype, throw=True)
+
+	conditions = ["p.disabled = 0"] if frappe.get_meta(doctype).get_field("disabled") else []
+	values = {"from_date": from_date, "to_date": to_date, "txt": "%%%s%%" % (txt or ""),
+			  "current": current, "bill": bill_doctype}
+
+	# the remaining filters are the plain ones the form passes (contractor_type, ...)
+	for i, (field, value) in enumerate(filters.items()):
+		if not frappe.get_meta(doctype).get_field(field):
+			continue
+		key = "f%d" % i
+		if isinstance(value, (list, tuple)) and len(value) == 2 and str(value[0]).lower() == "in":
+			members = list(value[1])
+			keys = []
+			for j, m in enumerate(members):
+				values["%s_%d" % (key, j)] = m
+				keys.append("%%(%s_%d)s" % (key, j))
+			conditions.append("p.`%s` in (%s)" % (field, ", ".join(keys)))
+		else:
+			values[key] = value
+			conditions.append("p.`%s` = %%(%s)s" % (field, key))
+
+	name_select = ", p.`%s`" % name_field if name_field else ""
+	search = "(p.name like %(txt)s" + (" or p.`%s` like %%(txt)s" % name_field if name_field else "") + ")"
+
+	return frappe.db.sql(
+		"""
+		select p.name{name_select}
+		from `tab{party_doctype}` p
+		where {conditions}
+		  and {search}
+		  and exists (
+			select 1 from `tabWeighment Slip` ws
+			where ws.docstatus = 1
+			  and ws.`{slip_party}` = p.name
+			  and ws.slip_date between %(from_date)s and %(to_date)s
+			  and ifnull(ws.`{flag}`, '') = ''
+			  and not exists (
+				select 1 from `tab{child}` c
+				inner join `tab{bill_doctype}` b on b.name = c.parent
+				where c.parenttype = %(bill)s and c.slip = ws.name
+				  and b.docstatus < 2 and b.name != %(current)s
+			  )
+		  )
+		order by p.name
+		limit %(start)s, %(page_len)s
+		""".format(
+			name_select=name_select, party_doctype=doctype, conditions=" and ".join(conditions) or "1 = 1",
+			search=search, slip_party=slip_party, flag=flag, bill_doctype=bill_doctype, child=child,
+		),
+		dict(values, start=start, page_len=page_len),
+	)

@@ -36,7 +36,8 @@
   "cb_9",
   "bank_account_no",
   "column_break_dfot",
-  "ifsc_code"
+  "ifsc_code",
+  "aadhaar_number"
  ],
  "fields": [
   {
@@ -176,6 +177,13 @@
    "fieldtype": "Data",
    "label": "IFSC Code",
    "length": 11
+  },
+  {
+   "description": "12 digits; optional",
+   "fieldname": "aadhaar_number",
+   "fieldtype": "Data",
+   "label": "Aadhaar Number",
+   "length": 12
   },
   {
    "fieldname": "village",

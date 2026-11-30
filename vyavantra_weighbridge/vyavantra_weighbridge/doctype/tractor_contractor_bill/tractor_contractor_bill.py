@@ -3,9 +3,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import cstr, flt, getdate
 
-from vyavantra_weighbridge.billing import SlipBill
+from vyavantra_weighbridge.billing import SlipBill, same_doc
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import get_rate_master_rates
 
 DEPOSIT_PERCENT = 10
@@ -56,27 +56,68 @@ class TractorContractorBill(SlipBill):
 				self.contractor, ctype, " / ".join(self.allowed_types)))
 
 	# --- rows -------------------------------------------------------------------------
+	def available_diesel_names(self):
+		"""Submitted diesel issues of this contractor in the period that nothing else has taken.
+
+		The diesel counterpart of available_slip_names. A diesel issue is taken either by a
+		submitted bill, which stamps tractor_bill on it, or by a bill that is only saved, whose
+		rows hold it without any flag yet. Both have to be left out, otherwise a contractor
+		billed for part of his diesel would have the same litres recovered a second time.
+		"""
+		return frappe.db.sql_list(
+			"""
+			select d.name from `tabDiesel Issue Entry` d
+			where d.docstatus = 1
+			  and d.disel_receiver_name = %(party)s
+			  and d.issue_date between %(from_date)s and %(to_date)s
+			  and ifnull(d.tractor_bill, '') = ''
+			  and not exists (
+				select 1 from `tabTractor Bill Slip` c
+				inner join `tabTractor Contractor Bill` b on b.name = c.parent
+				where c.parenttype = 'Tractor Contractor Bill'
+				  and c.diesel_issue_entry = d.name
+				  and b.docstatus < 2 and b.name != %(current)s
+			  )
+			order by d.issue_date, d.name
+			""",
+			{"party": cstr(self.contractor), "from_date": self.from_date, "to_date": self.to_date,
+			 "current": self.name or ""},
+		)
+
+	def diesel_taken_elsewhere(self, diesel):
+		"""Whether some other bill that is not cancelled already holds this diesel issue."""
+		return bool(frappe.db.sql_list(
+			"""
+			select c.parent from `tabTractor Bill Slip` c
+			inner join `tabTractor Contractor Bill` b on b.name = c.parent
+			where c.parenttype = 'Tractor Contractor Bill'
+			  and c.diesel_issue_entry = %(diesel)s
+			  and b.docstatus < 2 and b.name != %(current)s
+			limit 1
+			""",
+			{"diesel": cstr(diesel), "current": self.name or ""},
+		))
+
 	@frappe.whitelist()
 	def fetch_slips(self):
 		if not (self.contractor and self.from_date and self.to_date):
 			frappe.throw(_("Select the Transport Contractor, From Date and To Date first"))
-		period = ["between", [self.from_date, self.to_date]]
 		slips = frappe.get_all(
 			"Weighment Slip",
-			filters={"docstatus": 1, "transport_contractor": self.contractor, "slip_date": period,
-			         "tractor_bill": ["is", "not set"]},
+			filters={"name": ["in", self.available_slip_names() or [""]]},
 			fields=["name", "slip_date"], order_by="slip_date, serial_no, name",
 		)
-		# diesel that does not ride on one of these slips: issued on its own, or against a slip of someone else's bill
-		on_bill = {s.name for s in slips}
+		# diesel that does not ride on one of these slips: issued on its own, or against a slip of someone
+		# else's bill. The slips are named by autoincrement, so a slip's own name is an integer while the
+		# diesel issue points at it with the same name as text - both sides are compared as text.
+		on_bill = {cstr(s.name) for s in slips}
 		diesel = [
 			d for d in frappe.get_all(
 				"Diesel Issue Entry",
-				filters={"docstatus": 1, "disel_receiver_name": self.contractor, "issue_date": period,
-				         "tractor_bill": ["is", "not set"]},
+				filters={"name": ["in", self.available_diesel_names() or [""]]},
 				fields=["name", "issue_date", "weighment_slip"], order_by="issue_date, name",
 			)
-			if d.weighment_slip not in on_bill
+			if cstr(d.weighment_slip) not in on_bill
 		]
 		rows = [{"slip": s.name, "slip_date": s.slip_date} for s in slips]
 		rows += [{"diesel_issue_entry": d.name, "slip_date": d.issue_date} for d in diesel]
@@ -124,7 +165,12 @@ class TractorContractorBill(SlipBill):
 			["name", "disel_qty", "tractor_bill", "disel_receiver_name", "issue_date"],
 			as_dict=True,
 		)
-		if diesel and diesel.tractor_bill in (None, "", self.name) and diesel.disel_receiver_name == self.contractor:
+		if (
+			diesel
+			and (not diesel.tractor_bill or same_doc(diesel.tractor_bill, self.name))
+			and cstr(diesel.disel_receiver_name) == cstr(self.contractor)
+			and not self.diesel_taken_elsewhere(diesel.name)
+		):
 			row.diesel_issue_entry, row.diesel_qty = diesel.name, flt(diesel.disel_qty)
 			self.set_diesel_amount(row, diesel.issue_date)
 		else:
@@ -200,7 +246,7 @@ class TractorContractorBill(SlipBill):
 	# --- lifecycle --------------------------------------------------------------------
 	def before_submit(self):
 		if not self.slips:
-			frappe.throw(_("Nothing to bill. Use 'Fetch Weighment Slips'."))
+			frappe.throw(_("Nothing to bill. Check the dates and the contractor - there may be nothing unbilled in that period."))
 		if flt(self.net_payable) < 0:
 			frappe.throw(_("Total Recovery is more than the Total Amount, so the Final Payable Amount is negative"))
 		# the bill is submitted by Pay; the advance it recovers must still be outstanding
@@ -219,10 +265,10 @@ class TractorContractorBill(SlipBill):
 				doc = frappe.db.get_value(doctype, name, ["docstatus", "tractor_bill", cfield], as_dict=True)
 				if not doc or doc.docstatus != 1:
 					frappe.throw(_("Row {0}: {1} {2} is not submitted").format(row.idx, _(doctype), name))
-				if doc.tractor_bill and doc.tractor_bill != self.name:
+				if doc.tractor_bill and not same_doc(doc.tractor_bill, self.name):
 					frappe.throw(_("Row {0}: {1} {2} is already billed in {3}").format(
 						row.idx, _(doctype), name, doc.tractor_bill))
-				if doc.get(cfield) != self.contractor:
+				if cstr(doc.get(cfield)) != cstr(self.contractor):
 					frappe.throw(_("Row {0}: {1} {2} belongs to another contractor").format(row.idx, _(doctype), name))
 		self.validate_payment_details()
 
@@ -240,8 +286,8 @@ class TractorContractorBill(SlipBill):
 		"""Mark this bill's slips and diesel issues as billed here, or release the ones it holds."""
 		for row in self.slips:
 			for doctype, name in (("Weighment Slip", row.slip), ("Diesel Issue Entry", row.diesel_issue_entry)):
-				if name and (bill or frappe.db.get_value(doctype, name, "tractor_bill") == self.name):
-					frappe.db.set_value(doctype, name, "tractor_bill", bill, update_modified=False)
+				if name and (bill or same_doc(frappe.db.get_value(doctype, name, "tractor_bill"), self.name)):
+					frappe.db.set_value(doctype, name, "tractor_bill", cstr(bill) if bill else None, update_modified=False)
 
 
 def get_diesel_rate(date):

@@ -12,6 +12,12 @@
   "contractor",
   "contractor_name",
   "contractor_type",
+  "sb_payee_details",
+  "aadhaar_number",
+  "bank",
+  "cb_payee",
+  "bank_account_no",
+  "ifsc_code",
   "sb_weighment_slips",
   "slips",
   "sb_amounts",
@@ -84,6 +90,44 @@
    "fieldname": "contractor_type",
    "fieldtype": "Data",
    "label": "Contractor Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_payee_details",
+   "fieldtype": "Section Break",
+   "label": "Contractor Payment Details",
+   "description": "Taken from the Contractor Master master. Change them there, not here."
+  },
+  {
+   "fetch_from": "contractor.aadhaar_number",
+   "fieldname": "aadhaar_number",
+   "fieldtype": "Data",
+   "label": "Aadhaar Number",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "contractor.bank",
+   "fieldname": "bank",
+   "fieldtype": "Data",
+   "label": "Bank",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_payee",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "contractor.bank_account_no",
+   "fieldname": "bank_account_no",
+   "fieldtype": "Data",
+   "label": "Bank Account No.",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "contractor.ifsc_code",
+   "fieldname": "ifsc_code",
+   "fieldtype": "Data",
+   "label": "IFSC Code",
    "read_only": 1
   },
   {

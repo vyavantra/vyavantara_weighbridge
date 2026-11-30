@@ -6,8 +6,19 @@ const TCB_DEPOSIT_PERCENT = 10;
 
 frappe.ui.form.on("Tractor Contractor Bill", {
 	setup(frm) {
-		frm.set_query("contractor", () => ({ filters: { contractor_type: ["in", ["Tractor Contractor", "Tractor / Cutting Contractor"]], disabled: 0 } }));
-		// rows come only from "Fetch Weighment Slips"; they can be removed but not added by hand
+		// only contractors with something left to bill: a submitted slip in the period that no
+		// other bill of this kind has taken, whether that bill is submitted or only saved
+		frm.set_query("contractor", () => ({
+			query: "vyavantra_weighbridge.billing.parties_with_unbilled_slips",
+			filters: {
+				bill_doctype: "Tractor Contractor Bill",
+				from_date: frm.doc.from_date,
+				to_date: frm.doc.to_date,
+				current: frm.doc.__islocal ? "" : frm.doc.name,
+				contractor_type: ["in", ["Tractor Contractor", "Tractor / Cutting Contractor"]],
+			},
+		}));
+		// rows are pulled in automatically; they can be removed but not added by hand
 		frm.get_field("slips").grid.cannot_add_rows = true;
 		vyavantra.weighbridge.bill_payment.setup(frm);
 	},
@@ -17,15 +28,24 @@ frappe.ui.form.on("Tractor Contractor Bill", {
 	refresh(frm) {
 		vyavantra.weighbridge.apply_card_theme(frm, {
 			sb_payment: "💳",
+			sb_payee_details: "🏦",
 			sb_weighment_slips: "🧾",
 			sb_deductions: "➖",
 			sb_payment_summary: "🧮",
 		});
-		if (frm.doc.docstatus === 0) {
-			frm.add_custom_button(__("Fetch Weighment Slips"), () => {
-				frm.call("fetch_slips").then(() => frm.refresh_fields());
+		// Billing a period means working through one contractor after another. This carries the
+		// dates into the next bill; a contractor leaves the list only once every slip of his in
+		// the period is on a bill, so one billed for part of his slips still comes up.
+		if (!frm.is_new()) {
+			frm.add_custom_button(__("Create New Bill"), () => {
+				frappe.new_doc("Tractor Contractor Bill", {
+					bill_date: frm.doc.bill_date,
+					from_date: frm.doc.from_date,
+					to_date: frm.doc.to_date,
+				});
 			}).addClass("btn-primary");
 		}
+
 		vyavantra.weighbridge.bill_payment.refresh(frm);
 	},
 	contractor(frm) {
@@ -35,12 +55,32 @@ frappe.ui.form.on("Tractor Contractor Bill", {
 		frappe.db.get_value("Contractor Master", frm.doc.contractor, "advance_balance").then((r) => {
 			frm.set_value("outstanding_advance", flt((r.message || {}).advance_balance));
 		});
+		load_slips(frm);
 	},
 	commission_percent: calculate_totals,
 	advance_deduction: calculate_totals,
-	from_date: clear_slips,
-	to_date: clear_slips,
+	from_date: dates_changed,
+	to_date: dates_changed,
 });
+
+// A new period invalidates the chosen contractor as well as the rows: he may already be
+// billed for it, or have nothing left to bill.
+function dates_changed(frm) {
+	if (frm.doc.docstatus !== 0) return;
+	clear_slips(frm);
+	if (frm.doc.contractor) {
+		frm.set_value("contractor", "").then(() => {
+			frappe.show_alert({ message: __("Dates changed — choose the contractor again"), indicator: "orange" });
+		});
+	}
+}
+
+// Replaces the old "Fetch Weighment Slips" button.
+function load_slips(frm) {
+	if (frm.doc.docstatus !== 0) return;
+	if (!(frm.doc.contractor && frm.doc.from_date && frm.doc.to_date)) return;
+	frm.call("fetch_slips").then(() => frm.refresh_fields());
+}
 
 frappe.ui.form.on("Tractor Bill Slip", {
 	slips_remove: calculate_totals,

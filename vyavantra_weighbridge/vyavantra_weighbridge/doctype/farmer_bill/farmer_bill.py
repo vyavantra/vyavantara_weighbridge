@@ -3,9 +3,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cstr, flt
 
-from vyavantra_weighbridge.billing import SlipBill
+from vyavantra_weighbridge.billing import SlipBill, same_doc
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import (
 	get_rate_master_rates,
 	round_kg,
@@ -37,14 +37,14 @@ class FarmerBill(SlipBill):
 	def before_submit(self):
 		# the bill is submitted by Pay: it must be complete and payable
 		if not self.slips:
-			frappe.throw(_("No weighment slips to bill. Use 'Fetch Weighment Slips'."))
+			frappe.throw(_("No weighment slips to bill. Check the dates and the party - there may be nothing unbilled in that period."))
 		for row in self.slips:
 			slip = frappe.db.get_value("Weighment Slip", row.slip, ["docstatus", "farmer_bill", "farmer"], as_dict=True)
 			if not slip or slip.docstatus != 1:
 				frappe.throw(_("Row {0}: Weighment Slip {1} is not submitted").format(row.idx, row.slip))
-			if slip.farmer_bill and slip.farmer_bill != self.name:
+			if slip.farmer_bill and not same_doc(slip.farmer_bill, self.name):
 				frappe.throw(_("Row {0}: Weighment Slip {1} is already billed in {2}").format(row.idx, row.slip, slip.farmer_bill))
-			if str(slip.farmer) != str(self.farmer):
+			if cstr(slip.farmer) != cstr(self.farmer):
 				frappe.throw(_("Row {0}: Weighment Slip {1} belongs to another farmer").format(row.idx, row.slip))
 		self.validate_payment_details()
 
@@ -134,15 +134,12 @@ class FarmerBill(SlipBill):
 		party = self.farmer
 		if not (party and self.from_date and self.to_date):
 			frappe.throw(_("Select the farmer, From Date and To Date first"))
-		slips = frappe.get_all(
-			"Weighment Slip",
-			filters={"docstatus": 1, "farmer": party, "slip_date": ["between", [self.from_date, self.to_date]],
-			         "farmer_bill": ["is", "not set"]},
-			fields=["name"], order_by="slip_date, serial_no, name",
-		)
+		# skips slips another saved bill is already holding, not just the ones a submitted
+		# bill has flagged - see SlipBill.available_slip_names
+		slips = self.available_slip_names()
 		self.set("slips", [])
 		for slip in slips:
-			self.append("slips", {"slip": slip.name})
+			self.append("slips", {"slip": slip})
 		self.calculate()
 		if not slips:
 			frappe.msgprint(_("No unbilled, submitted weighment slips found for the selected period."))
