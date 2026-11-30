@@ -201,8 +201,19 @@ def get_village_route_rows(village):
 
 
 def get_rate_master_rates(slip_date, delivery_type):
-	"""Cane / Todani / Farak rate of `delivery_type` and the Binding Deduction % in the Cane Rate Master whose
-	Effective From - To range contains `slip_date`. None when no such master has a row for that Delivery Type."""
+	"""Cane / Todani / Farak rate of `delivery_type` and the Binding Deduction % that apply on `slip_date`.
+
+	Rates move during a season, so each rate row carries its own period. Of the rows for this
+	Delivery Type, the one that wins is the row with the latest From Date that is not after
+	`slip_date`, and whose To Date - if it has one - has not passed. So a row saying 3300 from
+	1 October and another saying 3700 from 1 December give 3300 to a slip dated 15 November and
+	3700 to one dated 15 December, and a rate entered today for a date still to come changes
+	nothing until that date arrives.
+
+	A row with no From Date starts with the master's own Effective From, which is what the rows
+	entered before rates had periods fall back to. None when no master has a rate for that
+	Delivery Type on that date.
+	"""
 	if not (slip_date and delivery_type):
 		return None
 	row = frappe.db.sql(
@@ -211,7 +222,10 @@ def get_rate_master_rates(slip_date, delivery_type):
 			on r.parent = m.name and r.parenttype = 'Cane Rate Master'
 		where m.disabled = 0 and r.delivery_type = %(t)s
 			and m.effective_from <= %(d)s and (m.effective_to is null or m.effective_to >= %(d)s)
-		order by m.effective_from desc, m.creation desc limit 1""",
+			and ifnull(r.from_date, m.effective_from) <= %(d)s
+			and (r.to_date is null or r.to_date >= %(d)s)
+		order by ifnull(r.from_date, m.effective_from) desc, m.effective_from desc, m.creation desc, r.idx desc
+		limit 1""",
 		{"d": getdate(slip_date), "t": delivery_type},
 		as_dict=True,
 	)

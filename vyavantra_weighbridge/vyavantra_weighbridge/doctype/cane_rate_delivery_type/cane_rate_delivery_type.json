@@ -6,12 +6,15 @@
  "engine": "InnoDB",
  "field_order": [
   "delivery_type",
+  "from_date",
+  "to_date",
   "cane_rate",
   "todani_rate",
   "farak_rate"
  ],
  "fields": [
   {
+   "columns": 2,
    "fieldname": "delivery_type",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -20,6 +23,23 @@
    "reqd": 1
   },
   {
+   "columns": 2,
+   "description": "The rate applies from this date onwards. Left blank it starts with this master's Effective From.",
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "From Date"
+  },
+  {
+   "columns": 2,
+   "description": "Last date this rate applies. Leave it blank and the rate stays in force until a row with a later From Date takes over.",
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "To Date"
+  },
+  {
+   "columns": 2,
    "fieldname": "cane_rate",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -27,12 +47,14 @@
    "reqd": 1
   },
   {
+   "columns": 1,
    "fieldname": "todani_rate",
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Todani Rate (per Ton)"
   },
   {
+   "columns": 1,
    "fieldname": "farak_rate",
    "fieldtype": "Currency",
    "in_list_view": 1,
