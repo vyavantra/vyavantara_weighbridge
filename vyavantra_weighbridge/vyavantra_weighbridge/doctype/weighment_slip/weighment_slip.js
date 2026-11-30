@@ -62,7 +62,9 @@ frappe.ui.form.on("Weighment Slip", {
 		});
 	},
 	transport_contractor(frm) {
-		if (!frm.doc.transport_contractor || frm.doc.vehicle) return;
+		if (!frm.doc.transport_contractor) return;
+		fill_cutting_from_transport(frm);
+		if (frm.doc.vehicle) return;
 		// auto-fill vehicle from contractor's tractor list (only when vehicle not already set)
 		frappe.call({ method: WS_PATH + "get_contractor_tractors", args: { contractor: frm.doc.transport_contractor } }).then((r) => {
 			const tractors = r.message || [];
@@ -155,6 +157,18 @@ function clear_route(frm) {
 	if (frm.doc.route) frm.set_value("route", "");
 	frm.set_value("distance", 0);
 	frm.set_value("transport_rate", 0);
+}
+
+// A contractor of type "Tractor / Cutting Contractor" does both jobs on the same trip, so
+// the cutting side is the same person. Only filled when it is still blank - a cutting
+// contractor already chosen by hand is never overwritten.
+function fill_cutting_from_transport(frm) {
+	if (frm.doc.cutting_contractor) return;
+	frappe.db.get_value("Contractor Master", frm.doc.transport_contractor, "contractor_type").then((r) => {
+		if ((r.message || {}).contractor_type === "Tractor / Cutting Contractor") {
+			frm.set_value("cutting_contractor", frm.doc.transport_contractor);
+		}
+	});
 }
 
 // a village with exactly one route needs no choice

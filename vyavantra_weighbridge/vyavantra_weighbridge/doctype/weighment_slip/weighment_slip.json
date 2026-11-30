@@ -199,6 +199,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "default": "86032",
    "fieldname": "variety",
    "fieldtype": "Link",
    "label": "Cane Variety",
