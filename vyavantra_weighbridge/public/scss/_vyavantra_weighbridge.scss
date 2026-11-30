@@ -1,5 +1,52 @@
 /* Desk-wide styles of the Vyavantra Weighbridge app. */
 
+/* Highlighted text.
+   Frappe's desk paints a selection as near-black text on a light grey (desktop.scss), which
+   all but disappears against the tinted and dark controls on these forms - operators could
+   not see what they had selected. A solid blue with white text reads on every field here. */
+::selection {
+	background: #3b5bdb;
+	color: #ffffff;
+}
+::-moz-selection {
+	background: #3b5bdb;
+	color: #ffffff;
+}
+/* inputs need it said again: the rule above is scoped to body in Frappe's own stylesheet */
+input::selection,
+textarea::selection,
+.like-disabled-input::selection,
+.ql-editor::selection {
+	background: #3b5bdb;
+	color: #ffffff;
+}
+input::-moz-selection,
+textarea::-moz-selection {
+	background: #3b5bdb;
+	color: #ffffff;
+}
+
+/* Field text.
+   Frappe paints a read-only field (farmer_name, village_name and the rest of the fetched
+   ones) in --disabled-text-color, which is #7c7c7c - too faint to read at a glance on a
+   weighbridge screen. Typed-in fields get the same darker ink so a form reads evenly.
+   Left alone under the dark theme, where these colours would be the wrong way round. */
+:root:not([data-theme="dark"]) {
+	.frappe-control input.form-control,
+	.frappe-control textarea.form-control,
+	.frappe-control select.form-control,
+	.frappe-control .like-disabled-input,
+	.frappe-control .control-value,
+	.frappe-control .awesomplete input {
+		color: #1f2a3a;
+	}
+
+	/* fetched values are data, not hints: give them the same weight as typed text */
+	.frappe-control .like-disabled-input {
+		font-weight: 500;
+	}
+}
+
 /* Logo in the top-left corner. The size is set in Weighbridge Settings (Logo Height / Width) and applied as CSS
    variables by public/js/weighbridge_logo.js; the navbar grows with the logo and the sticky page headers follow --navbar-height. */
 :root {
