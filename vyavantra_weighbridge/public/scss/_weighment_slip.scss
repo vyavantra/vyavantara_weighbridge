@@ -488,3 +488,55 @@ $member-section: '.wbs-slip .form-section[data-fieldname="member_information_sec
 	border-color: #d9480f !important;
 	box-shadow: 0 0 0 3px rgba(217, 72, 15, 0.14) !important;
 }
+
+/* ┌──────────────────────────────────────────────────────────────────────────┐
+   │  10.  NET WEIGHT - A SNAKE OF DOTS AROUND THE FINAL FIGURE              │
+   │       Net Cane Weight is the one number the whole slip exists to        │
+   │       produce, so a ring of dots crawls clockwise around its green      │
+   │       panel to pull the eye there.                                      │
+   │                                                                         │
+   │       Only net_cane_weight, deliberately: net_weight on the General     │
+   │       Weighment Slip shares every other rule in the panel above but     │
+   │       not this one.                                                     │
+   │                                                                         │
+   │       The dots are an overlay, drawn inside the panel's own solid       │
+   │       green border rather than replacing it, so the box still looks     │
+   │       finished when the animation does not run - and it is switched     │
+   │       off for anyone whose system asks for less motion, since a border  │
+   │       that never stops moving is hard to sit in front of all day.       │
+   └──────────────────────────────────────────────────────────────────────────┘ */
+$net-final: '#{$weight-tab} .frappe-control[data-fieldname="net_cane_weight"] .form-group';
+
+#{$net-final} {
+	position: relative;
+}
+
+#{$net-final}::after {
+	content: "";
+	position: absolute;
+	inset: 3px;
+	border-radius: 8px;
+	pointer-events: none;
+	/* one dotted strip per edge: top, bottom, left, right */
+	background-image: repeating-linear-gradient(90deg, #2f9e58 0 4px, transparent 4px 11px),
+		repeating-linear-gradient(90deg, #2f9e58 0 4px, transparent 4px 11px),
+		repeating-linear-gradient(0deg, #2f9e58 0 4px, transparent 4px 11px),
+		repeating-linear-gradient(0deg, #2f9e58 0 4px, transparent 4px 11px);
+	background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%;
+	background-position: 0 0, 0 100%, 0 0, 100% 0;
+	background-repeat: no-repeat;
+	animation: wbs-net-snake 0.9s linear infinite;
+}
+
+/* each edge travels in the direction that makes the ring read as one loop going clockwise */
+@keyframes wbs-net-snake {
+	to {
+		background-position: 11px 0, -11px 100%, 0 -11px, 100% 11px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$net-final}::after {
+		animation: none;
+	}
+}
