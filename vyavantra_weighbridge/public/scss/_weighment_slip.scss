@@ -426,3 +426,65 @@ $member-section: '.wbs-slip .form-section[data-fieldname="member_information_sec
 		flex: 1 1 100%;
 	}
 }
+
+/* ┌──────────────────────────────────────────────────────────────────────────┐
+   │  9.  FIELD BORDERS                                                      │
+   │      Every box on the slip used to carry the same flat grey line, so a  │
+   │      field waiting to be typed into looked exactly like one the form    │
+   │      had already filled in, and nothing marked where the cursor was.    │
+   │      The colour here is meant to be read, not just looked at:           │
+   │        white box, indigo line  -> type in me                            │
+   │        grey box, grey line     -> fetched, leave me alone               │
+   │        blue line with a ring   -> the cursor is here                    │
+   │      The indigo is 3.01:1 against white, which is what WCAG 1.4.11 asks │
+   │      for the boundary of a control; the flat grey it replaces was only  │
+   │      1.42:1, faint enough to be guessed at rather than seen.            │
+   │      Only border, background and the focus ring are set. The weights    │
+   │      tab's own boxes are more specific selectors, so their tint and     │
+   │      the green net-weight panels keep their own look; they pick up the  │
+   │      hover and focus states and nothing else.                           │
+   └──────────────────────────────────────────────────────────────────────────┘ */
+
+/* the fields an operator types into */
+.wbs-slip input.form-control,
+.wbs-slip select.form-control,
+.wbs-slip textarea.form-control {
+	background: #ffffff !important;
+	border: 1.5px solid #7b93d6 !important;
+	transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* the fields the form fills in itself: cooler and quieter, so they read as "not mine" */
+.wbs-slip .like-disabled-input {
+	border: 1.5px solid #c6d0e0 !important;
+}
+
+/* hover tells the operator a box is live before the cursor gets there */
+.wbs-slip input.form-control:hover,
+.wbs-slip select.form-control:hover,
+.wbs-slip textarea.form-control:hover {
+	border-color: #4c6ef5 !important;
+}
+
+/* where the cursor is. No background here on purpose: the weights tab keeps its own
+   tint while focused, and only the line and the ring change. */
+.wbs-slip input.form-control:focus,
+.wbs-slip select.form-control:focus,
+.wbs-slip textarea.form-control:focus {
+	border-color: #3b5bdb !important;
+	box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.16) !important;
+	outline: none !important;
+}
+
+/* a field Frappe has flagged - empty and mandatory, or refused - says so in its line */
+.wbs-slip .has-error input.form-control,
+.wbs-slip .has-error select.form-control,
+.wbs-slip .has-error textarea.form-control {
+	border-color: #e8705a !important;
+}
+.wbs-slip .has-error input.form-control:focus,
+.wbs-slip .has-error select.form-control:focus,
+.wbs-slip .has-error textarea.form-control:focus {
+	border-color: #d9480f !important;
+	box-shadow: 0 0 0 3px rgba(217, 72, 15, 0.14) !important;
+}
