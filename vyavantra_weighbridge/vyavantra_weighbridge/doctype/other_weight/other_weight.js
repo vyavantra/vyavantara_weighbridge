@@ -194,6 +194,16 @@ function confirm_weight_replace(label, existing_kg) {
 	});
 }
 
+// A slip is dated when its weighing is complete: the reading that leaves both weights taken - the second
+// one, or either one taken again - sets Slip Date and Slip Time to that moment. The first reading alone
+// leaves them as they are.
+async function stamp_completed_slip(frm) {
+	if (!flt(frm.doc.loaded_weight) || !flt(frm.doc.empty_weight)) return;
+	const [date, time] = frappe.datetime.now_datetime().split(" ");
+	await frm.set_value("slip_date", date);
+	await frm.set_value("slip_time", time);
+}
+
 function capture(frm, field) {
 	return vyavantra.weighbridge.capture(frm, field, {
 		check: (weight) => {
@@ -206,6 +216,7 @@ function capture(frm, field) {
 			}
 		},
 		after: async () => {
+			await stamp_completed_slip(frm);
 			if (!GWS_AUTO_SAVE_AFTER_FETCH || !frm.is_dirty()) return;
 			try {
 				await frm.save();
