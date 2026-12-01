@@ -111,7 +111,6 @@
    "fieldtype": "Link",
    "label": "State",
    "options": "State Master",
-   "default": "Maharashtra",
    "in_standard_filter": 1
   }
  ],

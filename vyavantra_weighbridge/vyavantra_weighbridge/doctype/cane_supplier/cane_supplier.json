@@ -151,7 +151,6 @@
    "options": "District Master"
   },
   {
-   "default": "Maharashtra",
    "fieldname": "state",
    "fieldtype": "Link",
    "in_standard_filter": 1,
