@@ -178,7 +178,7 @@ def get_tractor_contractor(tractor):
 
 @frappe.whitelist()
 def get_contractor_tractors(contractor):
-	"""Tractor numbers owned by a contractor.
+	"""A contractor's tractors as {value: Tractor Number record, label: the vehicle number}.
 
 	Not frappe.db.get_list: a child doctype like Contractor Tractor has no permissions of its
 	own, and get_list silently returns nothing for one unless parent_doctype is also passed.
@@ -186,10 +186,12 @@ def get_contractor_tractors(contractor):
 	if not contractor:
 		return []
 	frappe.has_permission("Contractor Master", "read", throw=True)
-	return frappe.get_all(
-		"Contractor Tractor",
-		filters={"parent": contractor, "parenttype": "Contractor Master"},
-		pluck="tractor_number",
+	return frappe.db.sql(
+		"""select t.tractor_number as value, ifnull(nullif(n.tractor_number, ''), t.tractor_number) as label
+		from `tabContractor Tractor` t left join `tabTractor Number` n on n.name = t.tractor_number
+		where t.parent = %s and t.parenttype = 'Contractor Master' order by t.idx""",
+		str(contractor),
+		as_dict=True,
 	)
 
 

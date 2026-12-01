@@ -67,26 +67,7 @@ frappe.ui.form.on("Weighment Slip", {
 		fill_cutting_from_transport(frm);
 		if (frm.doc.vehicle) return;
 		// auto-fill vehicle from contractor's tractor list (only when vehicle not already set)
-		frappe.call({ method: WS_PATH + "get_contractor_tractors", args: { contractor: frm.doc.transport_contractor } }).then((r) => {
-			const tractors = r.message || [];
-			if (tractors.length === 1) {
-				frm.set_value("vehicle", tractors[0]);
-			} else if (tractors.length > 1) {
-				const d = new frappe.ui.Dialog({
-					title: __("Select Tractor"),
-					fields: [{
-						fieldname: "tractor_number", fieldtype: "Select", label: __("Tractor Number"),
-						options: tractors.join("\n"), reqd: 1,
-					}],
-					primary_action_label: __("Select"),
-					primary_action(vals) {
-						frm.set_value("vehicle", vals.tractor_number);
-						d.hide();
-					},
-				});
-				d.show();
-			}
-		});
+		fill_vehicle_from_contractor(frm);
 	},
 	farmer(frm) {
 		// the village comes from the member; the old route/distance/rate belong to the previous village
@@ -180,6 +161,39 @@ function clear_route(frm) {
 	if (frm.doc.route) frm.set_value("route", "");
 	frm.set_value("distance", 0);
 	frm.set_value("transport_rate", 0);
+}
+
+// One tractor is filled in; several are offered by vehicle number. Frappe can fire the contractor's change
+// more than once for one choice, so a contractor already being asked about is not asked about again.
+function fill_vehicle_from_contractor(frm) {
+	const contractor = String(frm.doc.transport_contractor);
+	if (frm.__wbs_tractor_choice === contractor) return;
+	frm.__wbs_tractor_choice = contractor;
+	const done = () => {
+		if (frm.__wbs_tractor_choice === contractor) frm.__wbs_tractor_choice = null;
+	};
+	frappe.call({ method: WS_PATH + "get_contractor_tractors", args: { contractor } }).then((r) => {
+		const tractors = r.message || [];
+		// the answer can come after the operator has moved on
+		if (frm.doc.vehicle || String(frm.doc.transport_contractor) !== contractor || !tractors.length) return done();
+		if (tractors.length === 1) {
+			frm.set_value("vehicle", tractors[0].value);
+			return done();
+		}
+		const d = new frappe.ui.Dialog({
+			title: __("Select Tractor"),
+			// each option shows the vehicle number and holds the Tractor Number record
+			fields: [{ fieldname: "tractor_number", fieldtype: "Select", label: __("Vehicle No."), options: tractors, reqd: 1 }],
+			primary_action_label: __("Select"),
+			primary_action(vals) {
+				frm.set_value("vehicle", vals.tractor_number);
+				d.hide();
+			},
+		});
+		d.onhide = done;
+		d.show();
+		d.set_value("tractor_number", tractors[0].value);
+	}, done);
 }
 
 // A contractor of type "Tractor / Cutting Contractor" does both jobs on the same trip, so
