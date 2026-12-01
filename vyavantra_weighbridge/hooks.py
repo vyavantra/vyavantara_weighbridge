@@ -164,6 +164,11 @@ for _dt in ("Contractor Master", "Tractor Number", "Petrol Pump"):
 	doc_events.setdefault(_dt, {})["on_update"] = (
 		"vyavantra_weighbridge.vyavantra_weighbridge.doctype.diesel_issue_entry.names.sync_from_master"
 	)
+# and a corrected vehicle number to the Brix entries as well
+doc_events["Tractor Number"]["on_update"] = [
+	doc_events["Tractor Number"]["on_update"],
+	"vyavantra_weighbridge.vyavantra_weighbridge.doctype.brix_entry.brix_entry.sync_from_tractor",
+]
 
 # Row discount on invoices lowers the line Amount and leaves Qty and Rate as typed; the subclasses are
 # the stock invoices with that one step added (vyavantra_weighbridge/line_discount.py).

@@ -35,3 +35,4 @@ vyavantra_weighbridge.patches.v1_1.rename_contractor_types
 vyavantra_weighbridge.patches.v1_1.diesel_dates_and_brix_time
 vyavantra_weighbridge.patches.v1_1.reset_contractor_advance_balance
 vyavantra_weighbridge.patches.v1_1.diesel_entry_names
+vyavantra_weighbridge.patches.v1_1.brix_entry_vehicle_no

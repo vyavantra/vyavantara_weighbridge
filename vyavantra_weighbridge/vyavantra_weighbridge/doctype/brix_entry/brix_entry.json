@@ -16,6 +16,7 @@
   "entry_time_12",
   "column_break_udcp",
   "tractor_number",
+  "vehicle_no",
   "section_mills",
   "mill_01",
   "column_break_mill_2",
@@ -102,6 +103,14 @@
    "reqd": 1
   },
   {
+   "fetch_from": "tractor_number.tractor_number",
+   "fieldname": "vehicle_no",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Vehicle No.",
+   "read_only": 1
+  },
+  {
    "fieldname": "section_mills",
    "fieldtype": "Section Break",
    "label": "Mill Brix Readings"
@@ -146,7 +155,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-16 15:34:33.981119",
+ "modified": "2026-12-01 21:21:31.456191",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Brix Entry",
