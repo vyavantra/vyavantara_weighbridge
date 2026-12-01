@@ -28,6 +28,7 @@ frappe.ui.form.on("Weighment Slip", {
 	},
 	refresh(frm) {
 		frm.page.wrapper.addClass("wbs-slip"); // scopes weighment_slip.css to this form only
+		collapse_sidebar(frm);
 
 		// ── Desktop-App Layout: show both tabs side-by-side ──
 		show_side_by_side_layout(frm);
@@ -42,7 +43,7 @@ frappe.ui.form.on("Weighment Slip", {
 			// Direct toolbar buttons — blue primary style (.wbs-fetch-btn); each has a replace-confirmation
 			const $load_btn = frm.add_custom_button(__("Load"), () => capture_with_confirm(frm, "gross_weight", __("Loaded Vehicle Weight")));
 			$load_btn.addClass("wbs-fetch-btn");
-			const $empty_btn = frm.add_custom_button(__("Unload"), () => capture_with_confirm(frm, "tare_weight", __("Unloaded Vehicle Weight")));
+			const $empty_btn = frm.add_custom_button(__("Unload"), () => capture_with_confirm(frm, "tare_weight", __("Unloaded Vehicle Weight"), { stamp_slip: true }));
 			$empty_btn.addClass("wbs-fetch-btn");
 			if (frm.is_new()) {
 				show_cane_rates(frm);
@@ -141,6 +142,28 @@ frappe.ui.form.on("Weighment Slip", {
 	},
 	other_deduction_percent: calc,
 });
+
+// The slip already spreads two panels across the full width, and the form sidebar - assignments,
+// likes, attachments, tags - has nothing to do with weighing a vehicle, so it starts folded away
+// and the main section takes the room (the wrapper beside it is a plain Bootstrap `col`, so it
+// grows on its own). The toggle in the page header is untouched and still opens it.
+//
+// Only the first time the form is opened: once an operator has pulled the sidebar out, it is left
+// out rather than folded away again on the next refresh, of which there are many.
+//
+// Small screens are left alone. There the sidebar is not beside the form at all - the toggle
+// opens it as an overlay over the page - and hiding its container would stop that overlay
+// appearing, so there is nothing to collapse and something to break.
+function collapse_sidebar(frm) {
+	if (frm.__wbs_sidebar_collapsed) return;
+	if (frappe.utils.is_xs() || frappe.utils.is_sm()) return;
+	const $sidebar = frm.page.wrapper.find(".layout-side-section");
+	if (!$sidebar.length) return;
+	frm.__wbs_sidebar_collapsed = true;
+	$sidebar.hide();
+	// the header icon has to say "expand", not "collapse"
+	if (frm.page.update_sidebar_icon) frm.page.update_sidebar_icon();
+}
 
 // the shift is decided by the slip time, never typed by hand
 function set_shift(frm) {
@@ -314,7 +337,17 @@ function set_fetch_label(frm) {
 	frm.set_df_property("fetch_weight", "label", label);
 }
 
-function capture(frm, field) {
+// The slip is dated when the vehicle is unloaded: Slip Date and Slip Time become that moment, and the
+// Shift follows from the time. Asked for by the Unload button only, and run only once a reading has
+// been accepted, so a refused or failed weighing leaves the slip as it was.
+async function stamp_slip_now(frm) {
+	const [date, time] = frappe.datetime.now_datetime().split(" ");
+	await frm.set_value("slip_date", date);
+	await frm.set_value("slip_time", time);
+	await set_shift(frm);
+}
+
+function capture(frm, field, options = {}) {
 	return vyavantra.weighbridge.capture(frm, field, {
 		time_field: WEIGHT_TIME_FIELD[field],
 		transform: kg, // weights are whole kilograms
@@ -328,6 +361,7 @@ function capture(frm, field) {
 			}
 		},
 		after: async () => {
+			if (options.stamp_slip) await stamp_slip_now(frm);
 			if (!AUTO_SAVE_AFTER_FETCH || !frm.is_dirty()) return;
 			try {
 				await frm.save();
@@ -380,7 +414,7 @@ function inject_card_headers(frm) {
  * Capture a weight, but first ask for confirmation when a value is already recorded.
  * "Fetch Loaded Weight" and "Fetch Unloaded Weight" toolbar buttons use this.
  */
-async function capture_with_confirm(frm, field, label) {
+async function capture_with_confirm(frm, field, label, options) {
 	if (frm.doc.docstatus !== 0) return;
 
 	// Require the identifying fields before accepting any weight
@@ -401,7 +435,7 @@ async function capture_with_confirm(frm, field, label) {
 		if (!replace) return;
 	}
 
-	await capture(frm, field);
+	await capture(frm, field, options);
 }
 
 /** Show a confirmation dialog when the operator tries to overwrite an existing weight reading. */
@@ -460,6 +494,8 @@ function create_diesel_pavti(frm) {
 		title: __("Create Diesel Issue Pavti"),
 		fields: [
 			{ fieldname: "issue_date", fieldtype: "Date", label: __("Issue Date"), default: frm.doc.slip_date, read_only: 1 },
+			// the number printed on the paper pavti; the slip's own is offered when it has one
+			{ fieldname: "disel_pavati_no", fieldtype: "Data", label: __("Diesel Pavati No"), default: frm.doc.disel_pavati_no },
 			{
 				fieldname: "transport_contractor", fieldtype: "Link", options: "Contractor Master",
 				label: __("Diesel Receiver Name (Transport Contractor)"), reqd: 1,
@@ -483,6 +519,7 @@ function create_diesel_pavti(frm) {
 					args: {
 						weighment_slip: frm.doc.name, petrol_pump: values.petrol_pump, diesel_qty: values.diesel_qty,
 						transport_contractor: values.transport_contractor, tractor_number: values.tractor_number,
+						disel_pavati_no: values.disel_pavati_no,
 					},
 				})
 				.then((r) => {

@@ -1,6 +1,5 @@
 {
  "actions": [],
- "allow_rename": 1,
  "autoname": "autoincrement",
  "creation": "2026-10-29 22:00:15.312535",
  "doctype": "DocType",
@@ -14,11 +13,14 @@
   "column_break_wtim",
   "disel_pavati_no",
   "tractor_number",
+  "vehicle_no",
   "column_break_tlzb",
   "disel_receiver_name",
+  "contractor_name",
   "weighment_slip",
   "column_break_wpyo",
   "petrol_pump_name",
+  "pump_name",
   "tractor_bill"
  ],
  "fields": [
@@ -49,6 +51,14 @@
    "label": "Transport Contractor",
    "options": "Contractor Master",
    "reqd": 1
+  },
+  {
+   "fetch_from": "disel_receiver_name.contractor_name",
+   "fieldname": "contractor_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Transport Contractor Name",
+   "read_only": 1
   },
   {
    "fieldname": "disel_qty",
@@ -82,11 +92,27 @@
    "options": "Petrol Pump"
   },
   {
+   "fetch_from": "petrol_pump_name.petrol_pump_name",
+   "fieldname": "pump_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Petrol Pump",
+   "read_only": 1
+  },
+  {
    "fieldname": "tractor_number",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Tractor Number",
    "options": "Tractor Number"
+  },
+  {
+   "fetch_from": "tractor_number.tractor_number",
+   "fieldname": "vehicle_no",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Vehicle No.",
+   "read_only": 1
   },
   {
    "fieldname": "weighment_slip",
@@ -119,7 +145,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-19 20:23:01.182458",
+ "modified": "2026-12-01 15:18:19.883542",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Diesel Issue Entry",

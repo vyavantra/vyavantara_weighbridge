@@ -159,6 +159,11 @@ doc_events = {
 }
 for _dt in ("Cane Supplier", "Contractor Master"):
 	doc_events[_dt]["validate"] = [doc_events[_dt]["validate"], "vyavantra_weighbridge.utils.validate_ifsc"]
+# a renamed master carries its new name to the diesel entries that show it
+for _dt in ("Contractor Master", "Tractor Number", "Petrol Pump"):
+	doc_events.setdefault(_dt, {})["on_update"] = (
+		"vyavantra_weighbridge.vyavantra_weighbridge.doctype.diesel_issue_entry.names.sync_from_master"
+	)
 
 # Row discount on invoices lowers the line Amount and leaves Qty and Rate as typed; the subclasses are
 # the stock invoices with that one step added (vyavantra_weighbridge/line_discount.py).

@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from vyavantra_weighbridge.duplicates import find_same, is_new_or_changed, throw_duplicate, tidy
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import get_tractor_contractor
 
 
@@ -13,11 +14,25 @@ class DieselIssueEntry(Document):
 	def validate(self):
 		if flt(self.disel_qty) <= 0:
 			frappe.throw(_("Diesel Qty must be greater than zero"))
+		self.check_duplicate_pavati()
 		if self.weighment_slip:
 			self.set_from_weighment_slip()
 		elif not self.disel_receiver_name:
 			# diesel issued on its own is recovered from the contractor who owns the tractor
 			self.disel_receiver_name = get_tractor_contractor(self.tractor_number)
+
+	def check_duplicate_pavati(self):
+		"""One paper pavti, one entry. A cancelled entry gives its number up, so it can be amended or re-entered."""
+		if not is_new_or_changed(self, "disel_pavati_no"):
+			return
+		self.disel_pavati_no = tidy(self.disel_pavati_no)
+		existing = find_same(
+			self.doctype, "disel_pavati_no", self.disel_pavati_no, exclude=self.name,
+			filters={"docstatus": ["<", 2], "disel_pavati_no": ["is", "set"]},
+		)
+		if existing:
+			throw_duplicate(self.doctype, existing, _("Diesel Pavati No {0} is already used in Diesel Issue Entry {1}").format(
+				frappe.bold(self.disel_pavati_no), existing))
 
 	def set_from_weighment_slip(self):
 		slip = frappe.db.get_value(
@@ -53,7 +68,9 @@ def get_for_weighment_slip(weighment_slip):
 
 
 @frappe.whitelist()
-def create_from_weighment_slip(weighment_slip, petrol_pump, diesel_qty, transport_contractor=None, tractor_number=None):
+def create_from_weighment_slip(
+	weighment_slip, petrol_pump, diesel_qty, transport_contractor=None, tractor_number=None, disel_pavati_no=None
+):
 	"""Issue diesel against a submitted weighment slip: date and tractor come from the slip.
 	`transport_contractor` and `tractor_number` are used only where the slip itself has none."""
 	slip = frappe.get_doc("Weighment Slip", weighment_slip)
@@ -71,6 +88,7 @@ def create_from_weighment_slip(weighment_slip, petrol_pump, diesel_qty, transpor
 		"petrol_pump_name": petrol_pump,
 		"disel_qty": flt(diesel_qty),
 		"weighment_slip": slip.name,
+		"disel_pavati_no": disel_pavati_no,
 	})
 	entry.insert()
 	entry.submit()
