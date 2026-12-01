@@ -3,7 +3,8 @@ var SWR_PRINT_FORMAT = "Shift Wise Report Print";
 
 frappe.query_reports["Shift Wise Report"] = {
 	filters: [
-		{ fieldname: "report_date", label: __("Report Date"), fieldtype: "Date", default: frappe.datetime.get_today(), reqd: 1 },
+		{ fieldname: "report_date", label: __("Report Date"), fieldtype: "Date", default: frappe.datetime.get_today(), reqd: 1,
+			description: __("A shift that runs past midnight counts in the day it started") },
 		{ fieldname: "season_start", label: __("Season Start (for To Date)"), fieldtype: "Date",
 			description: __("Defaults to 1 October of the season") },
 	],

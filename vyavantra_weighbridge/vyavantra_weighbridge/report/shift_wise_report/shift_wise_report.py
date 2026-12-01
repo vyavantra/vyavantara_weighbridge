@@ -17,12 +17,19 @@ def execute(filters=None):
 	start = getdate(filters.season_start) if filters.season_start else default_season_start(report_date)
 	shifts = frappe.get_all("Weighbridge Shift", filters={"disabled": 0}, pluck="name", order_by="start_time asc, name asc")[:3]
 
+	# A slip belongs to the day its shift began. A shift that runs past midnight - 8 PM to 4 AM - belongs to the
+	# day it started, so the slips of 2 December before 4 AM count in the third shift of 1 December. Whether a
+	# shift crosses midnight, and where it ends, is read from the Weighbridge Shift master. The query reaches one
+	# day past the report date for exactly those early-morning slips.
 	rows = frappe.db.sql(
-		"""select slip_date, ifnull(shift, '') shift, delivery_type, count(*) nos, sum(net_cane_weight) kg
-		from `tabWeighment Slip`
-		where docstatus = 1 and net_cane_weight > 0 and slip_date between %s and %s
-		group by slip_date, shift, delivery_type""",
-		(start, report_date), as_dict=True,
+		"""select date_sub(w.slip_date, interval
+				if(s.start_time > s.end_time and w.slip_time < s.end_time, 1, 0) day) as shift_day,
+			ifnull(w.shift, '') shift, w.delivery_type, count(*) nos, sum(w.net_cane_weight) kg
+		from `tabWeighment Slip` w left join `tabWeighbridge Shift` s on s.name = w.shift
+		where w.docstatus = 1 and w.net_cane_weight > 0 and w.slip_date between %(start)s and %(after)s
+		group by shift_day, w.shift, w.delivery_type
+		having shift_day between %(start)s and %(day)s""",
+		{"start": start, "day": report_date, "after": add_days(report_date, 1)}, as_dict=True,
 	)
 	keys = ["s%d" % i for i in range(3)] + ["today", "yest", "todate"]
 	opening = opening_totals(report_date, start)
@@ -35,7 +42,7 @@ def execute(filters=None):
 	for r in rows:
 		a = acc[r.delivery_type or ""]
 		cells = ["todate"]
-		if r.slip_date == report_date:
+		if r.shift_day == report_date:
 			cells.append("today")
 			if r.shift in shifts:
 				cells.append("s%d" % shifts.index(r.shift))
