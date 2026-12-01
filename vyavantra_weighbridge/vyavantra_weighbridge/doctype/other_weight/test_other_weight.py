@@ -11,7 +11,7 @@ def make_slip(**kw):
 		"product_name": frappe.db.get_value("Item", {}, "name"),
 		"vehicle_type": "Tanker",
 		"vehicle_no": frappe.db.get_value("Tractor Number", {}, "name"),
-		"party_name": frappe.db.get_value("Supplier", {}, "name"),
+		"party_name": frappe.db.get_value("Customer", {}, "name"),
 		"loaded_weight": 30000,
 		"empty_weight": 12000,
 	}

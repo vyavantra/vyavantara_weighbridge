@@ -21,11 +21,11 @@ def execute(filters=None):
 
 	rows = frappe.db.sql(
 		f"""select o.product_name, i.item_name product_label, o.slip_date, o.serial_no, o.name slip_name,
-			ps.supplier_name party_name, ts.supplier_name transporter, o.place, o.vehicle_type,
+			ifnull(pc.customer_name, o.party_name) party_name, ts.supplier_name transporter, o.place, o.vehicle_type,
 			tn.tractor_number vehicle_no, o.loaded_weight, o.empty_weight, o.net_weight
 		from `tabOther Weight` o
 		left join `tabItem` i on i.name = o.product_name
-		left join `tabSupplier` ps on ps.name = o.party_name
+		left join `tabCustomer` pc on pc.name = o.party_name
 		left join `tabSupplier` ts on ts.name = o.transporter
 		left join `tabTractor Number` tn on tn.name = o.vehicle_no
 		where {conditions}
