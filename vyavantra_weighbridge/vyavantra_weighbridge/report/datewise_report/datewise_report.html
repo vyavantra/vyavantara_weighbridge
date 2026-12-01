@@ -2,6 +2,10 @@
 .wbr { font-family: "Noto Sans Devanagari", "Lohit Devanagari", "DejaVu Sans", Arial, sans-serif; font-size: 11px; color: #000; }
 .wbr .co { text-align: center; font-weight: bold; font-size: 14px; text-transform: uppercase; }
 .wbr .ad { text-align: center; font-size: 11px; margin-top: 2px; }
+.wbr table.hd { border-bottom: 1.5px solid #0b2a5b; margin-bottom: 8px; }
+.wbr table.hd td { border: none; padding: 0 0 6px 0; vertical-align: bottom; }
+.wbr table.hd .co { font-size: 22px; text-transform: none; }
+.wbr table.hd .vil { font-size: 14px; font-weight: bold; }
 .wbr .ti { text-align: center; font-weight: bold; font-size: 12px; margin: 8px 0 2px 0; text-transform: uppercase; }
 .wbr table { width: 100%; margin-left: auto; margin-right: auto; border-collapse: collapse; page-break-inside: auto; }
 .wbr thead { display: table-header-group; }
@@ -17,9 +21,10 @@
 <div id="footer-html" class="visible-pdf"><p class="text-center small page-number visible-pdf" style="text-align: center; width: 100%;">Page <span class="page"></span> of <span class="topage"></span></p></div>
 {% var h = (report && report.wb_heading) || {}; var tz = function(v) { return (parseFloat(v) || 0).toFixed(3); }; var ds = function(s) { if (!s) { return ""; } var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }; var today = ds(frappe.datetime.get_today()); %}
 <div class="wbr">
-<div class="co">{{ h.company || "" }}</div>
-<div class="ad">{{ h.address || "" }}</div>
-<div class="ad">{% if (h.phone) { %}PH.NO.: {{ h.phone }}{% } %}</div>
+<table class="hd"><tr>
+<td style="width: 45%; text-align: left;"><img src="/assets/vyavantra_weighbridge/images/rajdatt_logo.png" style="width: 210px; height: auto;"></td>
+<td style="text-align: right;"><div class="co">राजदत्त ॲग्रो इंडस्ट्री</div><div class="vil">अपशिंगे (रहिमतपूर), - कोरेगांव</div></td>
+</tr></table>
 
 <div style="height: 220px;"></div><div class="ad" style="margin-top: 10px;">REPORT BETWEEN {{ ds(filters.from_date) }} AND {{ ds(filters.to_date) }} &nbsp;&nbsp; Print Date &nbsp; {{ today }}</div>
 <div class="ti">DATEWISE SUMMARY</div>

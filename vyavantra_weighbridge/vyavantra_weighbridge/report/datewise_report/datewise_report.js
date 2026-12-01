@@ -5,6 +5,8 @@ frappe.query_reports["Datewise Report"] = {
 	],
 	onload(report) {
 		load_heading(report);
+		// the Print and PDF dialogs start with this format chosen; a Report has no field for it
+		if (report.report_doc) report.report_doc.default_print_format = "Datewise Report Print";
 	},
 };
 

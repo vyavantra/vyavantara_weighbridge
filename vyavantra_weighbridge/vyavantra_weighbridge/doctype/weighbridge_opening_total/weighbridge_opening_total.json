@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "creation": "2026-12-01 17:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "delivery_type",
+  "nos",
+  "tonnage"
+ ],
+ "fields": [
+  {
+   "columns": 4,
+   "fieldname": "delivery_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Delivery Type",
+   "options": "Delivery Type",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "nos",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Opening Nos",
+   "non_negative": 1
+  },
+  {
+   "columns": 3,
+   "fieldname": "tonnage",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Opening Tonnage",
+   "non_negative": 1,
+   "precision": "3"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-01 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Vyavantra Weighbridge",
+ "name": "Weighbridge Opening Total",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

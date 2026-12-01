@@ -4,18 +4,31 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint
+from frappe.utils import cint, flt
 
 from vyavantra_weighbridge.utils import LOGO_LIMITS
 
 
 class WeighbridgeSettings(Document):
 	def validate(self):
+		self.validate_opening_totals()
 		for key, (low, high, _default) in LOGO_LIMITS.items():
 			value = cint(self.get(key))
 			if value and not low <= value <= high:
 				frappe.throw(_("{0} must be between {1} and {2} px (or 0 for automatic)").format(
 					_(self.meta.get_label(key)), low, high))
+
+	def validate_opening_totals(self):
+		rows = self.get("opening_totals") or []
+		if rows and not self.opening_as_on_date:
+			frappe.throw(_("Enter the Opening As On Date for the Opening Totals"))
+		seen = set()
+		for row in rows:
+			if row.delivery_type in seen:
+				frappe.throw(_("Row {0}: Delivery Type {1} is entered twice in Opening Totals").format(row.idx, row.delivery_type))
+			seen.add(row.delivery_type)
+			if flt(row.nos) < 0 or flt(row.tonnage) < 0:
+				frappe.throw(_("Row {0}: Opening Nos and Tonnage cannot be negative").format(row.idx))
 
 	def on_update(self):
 		# the logo size travels in the boot data, which is cached per user

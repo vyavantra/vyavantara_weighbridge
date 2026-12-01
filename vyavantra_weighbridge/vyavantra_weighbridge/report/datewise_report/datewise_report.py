@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
-from vyavantra_weighbridge.report_utils import GROUPS, check_access, group_of, tons
+from vyavantra_weighbridge.report_utils import check_access, delivery_types, tons
 
 
 def execute(filters=None):
@@ -19,9 +19,10 @@ def execute(filters=None):
 		where docstatus = 1 and net_cane_weight > 0 and slip_date between %s and %s group by delivery_type""",
 		(from_date, to_date), as_dict=True,
 	)
-	acc = {g: [0, 0.0] for g in GROUPS}
+	types = delivery_types([r.delivery_type for r in rows])
+	acc = {t: [0, 0.0] for t in types}
 	for r in rows:
-		a = acc[group_of(r.delivery_type)]
+		a = acc[r.delivery_type or ""]
 		a[0] += r.nos
 		a[1] += r.kg or 0
 	columns = [
@@ -29,6 +30,6 @@ def execute(filters=None):
 		{"fieldname": "nos", "label": _("Nos"), "fieldtype": "Int", "width": 100},
 		{"fieldname": "tonnage", "label": _("Tonnage"), "fieldtype": "Float", "precision": 3, "width": 140},
 	]
-	data = [{"delivery_type": g, "nos": acc[g][0], "tonnage": tons(acc[g][1])} for g in GROUPS]
+	data = [{"delivery_type": t or _("(No Delivery Type)"), "nos": acc[t][0], "tonnage": tons(acc[t][1])} for t in types]
 	data.append({"delivery_type": _("Total"), "nos": sum(r["nos"] for r in data), "tonnage": round(sum(r["tonnage"] for r in data), 3)})
 	return columns, data

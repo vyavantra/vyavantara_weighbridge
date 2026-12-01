@@ -2,6 +2,10 @@
 .wbr { font-family: "Noto Sans Devanagari", "Lohit Devanagari", "DejaVu Sans", Arial, sans-serif; font-size: 11px; color: #000; }
 .wbr .co { text-align: center; font-weight: bold; font-size: 14px; text-transform: uppercase; }
 .wbr .ad { text-align: center; font-size: 11px; margin-top: 2px; }
+.wbr table.hd { border-bottom: 1.5px solid #0b2a5b; margin-bottom: 8px; }
+.wbr table.hd td { border: none; padding: 0 0 6px 0; vertical-align: bottom; }
+.wbr table.hd .co { font-size: 22px; text-transform: none; }
+.wbr table.hd .vil { font-size: 14px; font-weight: bold; }
 .wbr .ti { text-align: center; font-weight: bold; font-size: 12px; margin: 8px 0 2px 0; text-transform: uppercase; }
 .wbr table { width: 100%; margin-left: auto; margin-right: auto; border-collapse: collapse; page-break-inside: auto; }
 .wbr thead { display: table-header-group; }
@@ -17,21 +21,22 @@
 <div id="footer-html" class="visible-pdf"><p class="text-center small page-number visible-pdf" style="text-align: center; width: 100%;">Page <span class="page"></span> of <span class="topage"></span></p></div>
 {% var h = (report && report.wb_heading) || {}; var tz = function(v) { return (parseFloat(v) || 0).toFixed(3); }; var ds = function(s) { if (!s) { return ""; } var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }; var today = ds(frappe.datetime.get_today()); %}
 <div class="wbr">
-<div class="co">{{ h.company || "" }}</div>
-<div class="ad">{{ h.address || "" }}</div>
-<div class="ad">{% if (h.phone) { %}PH.NO.: {{ h.phone }}{% } %}</div>
+<table class="hd"><tr>
+<td style="width: 45%; text-align: left;"><img src="/assets/vyavantra_weighbridge/images/rajdatt_logo.png" style="width: 210px; height: auto;"></td>
+<td style="text-align: right;"><div class="co">राजदत्त ॲग्रो इंडस्ट्री</div><div class="vil">अपशिंगे (रहिमतपूर), - कोरेगांव</div></td>
+</tr></table>
 
 <table style="width: 100%; margin: 10px 0 6px 0;"><tr><td style="border: none; text-align: left;"><b>Report Date</b> &nbsp; {{ ds(filters.report_date) }}</td><td style="border: none; text-align: right;"><b>Print Date</b> &nbsp; {{ today }}</td></tr></table>
 <div class="ti">SHIFTWISE REPORT</div>
 {% var groups = ["First Shift", "Second Shift", "Third Shift", "Today", "Till Yesterday", "To Date"]; var keys = ["s0", "s1", "s2", "today", "yest", "todate"]; %}
 <table>
 <thead>
-<tr><th rowspan="2">Vehicle Type</th>{% for (var i = 0; i < groups.length; i++) { %}<th colspan="2">{{ groups[i] }}</th>{% } %}</tr>
+<tr><th rowspan="2">Delivery Type</th>{% for (var i = 0; i < groups.length; i++) { %}<th colspan="2">{{ groups[i] }}</th>{% } %}</tr>
 <tr>{% for (var i = 0; i < groups.length; i++) { %}<th>Nos</th><th>Tonnage</th>{% } %}</tr>
 </thead>
 <tbody>
 {% for (var r = 0; r < data.length; r++) { var row = data[r]; %}
-<tr class="{%= r === data.length - 1 ? "tot" : "" %}"><td>{{ row.vehicle_type }}</td>
+<tr class="{%= r === data.length - 1 ? "tot" : "" %}"><td>{{ row.delivery_type }}</td>
 {% for (var i = 0; i < keys.length; i++) { %}<td class="n">{{ row[keys[i] + "_nos"] || 0 }}</td><td class="n">{{ tz(row[keys[i] + "_ton"]) }}</td>{% } %}
 </tr>
 {% } %}

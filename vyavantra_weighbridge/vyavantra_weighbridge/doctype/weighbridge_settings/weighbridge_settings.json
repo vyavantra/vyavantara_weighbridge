@@ -11,6 +11,9 @@
   "cash_account",
   "bank_account",
   "cane_purchase_account",
+  "sb_opening_totals",
+  "opening_as_on_date",
+  "opening_totals",
   "sb_logo",
   "logo_height",
   "cb_logo",
@@ -34,11 +37,11 @@
    "options": "Company"
   },
   {
+   "description": "Debited when a payment is posted. Use an expense / liability account that is not Payable-type (no party needed)",
    "fieldname": "payable_account",
    "fieldtype": "Link",
    "label": "Payable Account",
-   "options": "Account",
-   "description": "Debited when a payment is posted. Use an expense / liability account that is not Payable-type (no party needed)"
+   "options": "Account"
   },
   {
    "fieldname": "cb_15",
@@ -51,11 +54,11 @@
    "options": "Account"
   },
   {
+   "description": "Paid From of a new bill; it can be changed on each bill",
    "fieldname": "bank_account",
    "fieldtype": "Link",
    "label": "Bank Account",
-   "options": "Account",
-   "description": "Paid From of a new bill; it can be changed on each bill"
+   "options": "Account"
   },
   {
    "fieldname": "sb_report_heading",
@@ -83,37 +86,56 @@
    "label": "Address"
   },
   {
+   "fieldname": "sb_opening_totals",
+   "fieldtype": "Section Break",
+   "label": "Opening Totals (earlier software)"
+  },
+  {
+   "description": "The date up to which the totals below were taken. They are added to Till Yesterday and To Date of the Shift Wise Report, from this date to the end of the same season.",
+   "fieldname": "opening_as_on_date",
+   "fieldtype": "Date",
+   "label": "Opening As On Date",
+   "mandatory_depends_on": "eval:(doc.opening_totals || []).length"
+  },
+  {
+   "fieldname": "opening_totals",
+   "fieldtype": "Table",
+   "label": "Opening Totals",
+   "options": "Weighbridge Opening Total"
+  },
+  {
    "fieldname": "sb_logo",
    "fieldtype": "Section Break",
    "label": "Logo (top-left corner)"
   },
   {
+   "default": "55",
+   "description": "Height of the logo in the top bar, 20 to 120. The bar grows with it",
    "fieldname": "logo_height",
    "fieldtype": "Int",
-   "label": "Logo Height (px)",
-   "default": "55",
-   "description": "Height of the logo in the top bar, 20 to 120. The bar grows with it"
+   "label": "Logo Height (px)"
   },
   {
    "fieldname": "cb_logo",
    "fieldtype": "Column Break"
   },
   {
+   "default": "0",
+   "description": "0 = automatic (keeps the shape of the logo). Otherwise 20 to 400",
    "fieldname": "logo_width",
    "fieldtype": "Int",
-   "label": "Logo Width (px)",
-   "default": "0",
-   "description": "0 = automatic (keeps the shape of the logo). Otherwise 20 to 400"
+   "label": "Logo Width (px)"
   },
   {
+   "description": "Paid To of a new Farmer Bill; it can be changed on each bill",
    "fieldname": "cane_purchase_account",
    "fieldtype": "Link",
    "label": "Cane Purchase Account",
-   "options": "Account",
-   "description": "Paid To of a new Farmer Bill; it can be changed on each bill"
+   "options": "Account"
   }
  ],
  "index_web_pages_for_search": 1,
+ "issingle": 1,
  "links": [],
  "modified": "2026-11-16 19:00:00.000000",
  "modified_by": "Administrator",
@@ -122,25 +144,24 @@
  "owner": "Administrator",
  "permissions": [
   {
-   "role": "System Manager",
-   "read": 1,
    "create": 1,
-   "write": 1,
    "delete": 1,
+   "email": 1,
    "export": 1,
    "print": 1,
-   "email": 1,
+   "read": 1,
    "report": 1,
-   "share": 1
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
   },
   {
-   "role": "Weighbridge Manager",
    "read": 1,
+   "role": "Weighbridge Manager",
    "write": 1
   }
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
- "issingle": 1
+ "states": []
 }
