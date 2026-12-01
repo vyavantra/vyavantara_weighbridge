@@ -85,6 +85,8 @@
   {
    "fieldname": "field_slip_number",
    "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Field Slip Number"
   },
   {
@@ -123,7 +125,6 @@
    "fieldname": "shift",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "in_standard_filter": 1,
    "label": "Shift",
    "options": "Weighbridge Shift",
    "read_only": 1
@@ -136,6 +137,7 @@
   {
    "fieldname": "farmer",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Farmer / Member ID",
    "options": "Cane Supplier",
@@ -149,7 +151,6 @@
    "fetch_from": "farmer.farmer_name",
    "fieldname": "farmer_name",
    "fieldtype": "Data",
-   "in_list_view": 1,
    "label": "Farmer / Member Name",
    "read_only": 1
   },
@@ -158,7 +159,6 @@
    "fieldname": "village",
    "fieldtype": "Link",
    "hidden": 1,
-   "in_standard_filter": 1,
    "label": "Village",
    "options": "Village Master"
   },
@@ -166,7 +166,6 @@
    "depends_on": "eval:doc.village",
    "fieldname": "route",
    "fieldtype": "Link",
-   "in_standard_filter": 1,
    "label": "Village Route",
    "options": "Route Master"
   },
@@ -209,7 +208,6 @@
    "default": "\u0915\u093e\u0930\u094d\u092f\u0915\u094d\u0937\u0947\u0924\u094d\u0930\u093e\u0924\u0940\u0932",
    "fieldname": "delivery_type",
    "fieldtype": "Link",
-   "in_standard_filter": 1,
    "label": "Delivery Type",
    "options": "Delivery Type"
   },
@@ -222,7 +220,6 @@
    "fieldname": "vehicle",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "in_standard_filter": 1,
    "label": "Vehicle No.",
    "options": "Tractor Number"
   },
@@ -550,7 +547,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-18 22:04:53.292740",
+ "modified": "2026-12-01 01:53:17.372340",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Weighment Slip",
