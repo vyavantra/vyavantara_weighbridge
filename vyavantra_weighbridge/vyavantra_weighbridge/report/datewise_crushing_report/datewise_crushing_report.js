@@ -5,6 +5,7 @@ frappe.query_reports["Datewise Crushing Report"] = {
 	],
 	onload(report) {
 		load_heading(report);
+		vyavantra.weighbridge.add_report_print_button(report, "Datewise Crushing Report Print");
 	},
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);

@@ -6,3 +6,4 @@ import "./bill_payment";
 import "./card_theme";
 import "./marathi_keyboard";
 import "./contractor_quick_entry";
+import "./report_print";
