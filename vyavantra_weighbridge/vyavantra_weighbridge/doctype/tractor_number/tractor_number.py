@@ -5,11 +5,14 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from vyavantra_weighbridge.duplicates import find_same, is_new_or_changed, throw_duplicate, vehicle_key
+
 
 class TractorNumber(Document):
 	def validate(self):
 		self.normalise_number()
 		self.check_duplicate()
+		self.check_same_vehicle()
 
 	def normalise_number(self):
 		"""A vehicle number is written in capitals: mh11ab1234 typed in a hurry is MH11AB1234.
@@ -19,6 +22,16 @@ class TractorNumber(Document):
 		"""
 		if self.tractor_number:
 			self.tractor_number = self.tractor_number.strip().upper()
+
+	def check_same_vehicle(self):
+		"""A new or changed number may not be an existing one written with other spaces or dashes."""
+		if not is_new_or_changed(self, "tractor_number"):
+			return
+		existing = find_same(self.doctype, "tractor_number", self.tractor_number, key=vehicle_key, exclude=self.name)
+		if existing:
+			number = frappe.db.get_value(self.doctype, existing, "tractor_number")
+			throw_duplicate(self.doctype, existing, _("Vehicle {0} already exists as {1}").format(
+				frappe.bold(self.tractor_number), frappe.bold(number)))
 
 	def check_duplicate(self):
 		"""The same vehicle must not be on two records, or a slip would pick the wrong owner."""

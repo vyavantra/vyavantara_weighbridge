@@ -7,14 +7,23 @@
  "engine": "InnoDB",
  "field_order": [
   "tractor_number",
+  "allow_multiple_contractors",
   "naming_series"
  ],
  "fields": [
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "tractor_number",
    "fieldtype": "Data",
-   "label": "Tractor Number",
-   "allow_in_quick_entry": 1
+   "label": "Tractor Number"
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "default": "0",
+   "description": "Tick to skip the check that a tractor belongs to only one contractor, so this number can be added to several.",
+   "fieldname": "allow_multiple_contractors",
+   "fieldtype": "Check",
+   "label": "Allow for Multiple Contractors"
   },
   {
    "fieldname": "naming_series",
@@ -54,17 +63,17 @@
    "print": 1,
    "read": 1,
    "report": 1,
+   "role": "Weighbridge Manager",
    "share": 1,
-   "write": 1,
-   "role": "Weighbridge Manager"
+   "write": 1
   },
   {
    "create": 1,
    "print": 1,
    "read": 1,
    "report": 1,
-   "write": 1,
-   "role": "Weighbridge User"
+   "role": "Weighbridge User",
+   "write": 1
   },
   {
    "read": 1,
@@ -85,6 +94,7 @@
    "write": 1
   }
  ],
+ "quick_entry": 1,
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
  "search_fields": "tractor_number",
@@ -92,6 +102,5 @@
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "title_field": "tractor_number",
- "quick_entry": 1
+ "title_field": "tractor_number"
 }

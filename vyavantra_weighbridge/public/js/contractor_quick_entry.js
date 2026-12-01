@@ -34,7 +34,7 @@ frappe.ui.form.ContractorMasterQuickEntryForm = class ContractorMasterQuickEntry
 				// and naming the child doctype would set grid.doctype and send the grid looking
 				// for a child meta the slip's page has never loaded. The server works the child
 				// doctype out from the parent's own field.
-				description: __("Leave it empty if the tractor is not known yet; it can be added later."),
+				description: __("At least one Tractor Number is required, except for a Cutting Contractor."),
 				data: [],
 				fields: [
 					{
@@ -43,8 +43,7 @@ frappe.ui.form.ContractorMasterQuickEntryForm = class ContractorMasterQuickEntry
 						label: __("Tractor Number"),
 						options: "Tractor Number",
 						in_list_view: 1,
-						// not required here, unlike on the master: an operator who does not know
-						// the number yet should still be able to save the contractor
+						// checked on Save as a whole (see insert), so a spare blank row is not an error
 						reqd: 0,
 						columns: 9,
 					},
@@ -56,6 +55,28 @@ frappe.ui.form.ContractorMasterQuickEntryForm = class ContractorMasterQuickEntry
 	// the popup is kept even though one of its fields is a child table
 	has_child_table() {
 		return false;
+	}
+
+	// Checked before anything is sent: when the server refuses a save, quick entry gives the popup up
+	// for the full form, and the slip the operator was on is lost.
+	insert() {
+		const doc = this.update_doc();
+		if (doc.contractor_type !== "Cutting Contractor" && !doc.tractors.length) {
+			frappe.msgprint({
+				title: __("Tractor Number Required"),
+				message: __("Add at least one Tractor Number for the new contractor"),
+				indicator: "red",
+			});
+			this.dialog.working = false;
+			return Promise.resolve();
+		}
+		return super.insert();
+	}
+
+	// a refusal from the server - a tractor that belongs to someone else - also leaves the popup open
+	render_dialog() {
+		this.skip_redirect_on_error = true;
+		super.render_dialog();
 	}
 
 	update_doc() {

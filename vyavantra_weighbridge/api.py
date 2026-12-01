@@ -99,7 +99,10 @@ def import_master_data(payload):
 			fields["doctype"] = doctype
 			if child_table is not None:
 				fields[child_table] = child_rows or []
-			frappe.get_doc(fields).insert(ignore_permissions=True, set_name=name)
+			doc = frappe.get_doc(fields)
+			# records copied over from another site are taken as they are, tractor or no tractor
+			doc.flags.ignore_tractor_required = True
+			doc.insert(ignore_permissions=True, set_name=name)
 			report["created"].append([doctype, name])
 		except Exception as e:
 			report["errors"].append([doctype, name, str(e)])
