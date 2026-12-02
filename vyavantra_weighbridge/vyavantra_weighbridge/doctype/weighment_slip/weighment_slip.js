@@ -43,7 +43,7 @@ frappe.ui.form.on("Weighment Slip", {
 			// Direct toolbar buttons — blue primary style (.wbs-fetch-btn); each has a replace-confirmation
 			const $load_btn = frm.add_custom_button(__("Load"), () => capture_with_confirm(frm, "gross_weight", __("Loaded Vehicle Weight")));
 			$load_btn.addClass("wbs-fetch-btn");
-			const $empty_btn = frm.add_custom_button(__("Unload"), () => capture_with_confirm(frm, "tare_weight", __("Unloaded Vehicle Weight"), { stamp_slip: true }));
+			const $empty_btn = frm.add_custom_button(__("Unload"), () => capture_with_confirm(frm, "tare_weight", __("Unloaded Vehicle Weight")));
 			$empty_btn.addClass("wbs-fetch-btn");
 			if (frm.is_new()) {
 				show_cane_rates(frm);
@@ -351,17 +351,7 @@ function set_fetch_label(frm) {
 	frm.set_df_property("fetch_weight", "label", label);
 }
 
-// The slip is dated when the vehicle is unloaded: Slip Date and Slip Time become that moment, and the
-// Shift follows from the time. Asked for by the Unload button only, and run only once a reading has
-// been accepted, so a refused or failed weighing leaves the slip as it was.
-async function stamp_slip_now(frm) {
-	const [date, time] = frappe.datetime.now_datetime().split(" ");
-	await frm.set_value("slip_date", date);
-	await frm.set_value("slip_time", time);
-	await set_shift(frm);
-}
-
-function capture(frm, field, options = {}) {
+function capture(frm, field) {
 	return vyavantra.weighbridge.capture(frm, field, {
 		time_field: WEIGHT_TIME_FIELD[field],
 		transform: kg, // weights are whole kilograms
@@ -375,7 +365,6 @@ function capture(frm, field, options = {}) {
 			}
 		},
 		after: async () => {
-			if (options.stamp_slip) await stamp_slip_now(frm);
 			if (!AUTO_SAVE_AFTER_FETCH || !frm.is_dirty()) return;
 			try {
 				await frm.save();
@@ -428,7 +417,7 @@ function inject_card_headers(frm) {
  * Capture a weight, but first ask for confirmation when a value is already recorded.
  * "Fetch Loaded Weight" and "Fetch Unloaded Weight" toolbar buttons use this.
  */
-async function capture_with_confirm(frm, field, label, options) {
+async function capture_with_confirm(frm, field, label) {
 	if (frm.doc.docstatus !== 0) return;
 
 	// Require the identifying fields before accepting any weight
@@ -449,7 +438,7 @@ async function capture_with_confirm(frm, field, label, options) {
 		if (!replace) return;
 	}
 
-	await capture(frm, field, options);
+	await capture(frm, field);
 }
 
 /** Show a confirmation dialog when the operator tries to overwrite an existing weight reading. */

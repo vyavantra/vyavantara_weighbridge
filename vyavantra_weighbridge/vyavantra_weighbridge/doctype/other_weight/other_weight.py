@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, nowtime
 
+from vyavantra_weighbridge.weighing import stamp_for_submit
+
 
 class OtherWeight(Document):
 	"""Weighment of anything that is not cane: product, vehicle, party and the two weights."""
@@ -40,5 +42,7 @@ class OtherWeight(Document):
 	def before_submit(self):
 		if not flt(self.empty_weight) or not flt(self.loaded_weight):
 			frappe.throw(_("Both Empty and Loaded Vehicle Weights must be taken before submitting"))
+		# both weighings are in: the slip carries the date and time of its submit
+		stamp_for_submit(self)
 		if flt(self.net_weight) <= 0:
 			frappe.throw(_("Net Weight must be greater than zero"))

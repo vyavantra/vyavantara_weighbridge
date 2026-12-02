@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, get_time, getdate, nowtime
 
+from vyavantra_weighbridge.weighing import stamp_for_submit
+
 BILL_LINKS = ("farmer_bill", "tractor_bill", "todani_bill", "agent_bill")
 
 
@@ -136,10 +138,14 @@ class WeighmentSlip(Document):
 			saved = self.get_doc_before_save()
 			self.binding_deduction_percent = flt(saved.binding_deduction_percent if saved else self.binding_deduction_percent)
 			self.mat_weight = round_kg(saved.mat_weight if saved else self.mat_weight)
+		self.finish_weights()
+
+	def finish_weights(self):
+		"""Everything that follows from the Binding Material: the net weights."""
 		if not 0 <= self.mat_weight <= self.cane_weight:
 			frappe.throw(_("Binding Material Weight cannot be more than the Cane Weight"))
 		self.net_after_binding = self.cane_weight - self.mat_weight
-		self.other_deduction = percent_of_kg(self.net_after_binding, percent)
+		self.other_deduction = percent_of_kg(self.net_after_binding, flt(self.other_deduction_percent))
 		self.net_cane_weight = self.net_after_binding - self.other_deduction
 
 	def get_binding_percent(self):
@@ -151,8 +157,17 @@ class WeighmentSlip(Document):
 
 	# --- submit / cancel --------------------------------------------------------------
 	def before_submit(self):
+		# both weighings first: only a complete slip is dated
+		if not flt(self.gross_weight):
+			frappe.throw(_("Loaded Vehicle Weight is not taken yet"))
 		if not flt(self.tare_weight):
 			frappe.throw(_("Empty Vehicle Weight is not taken yet"))
+		# the slip carries the date and time of its submit, and with them the shift and the rates of that day
+		stamp_for_submit(self)
+		self.shift = get_shift_for_time(self.slip_time)
+		self.fetch_rates()
+		self.mat_weight = percent_of_kg(self.cane_weight, self.binding_deduction_percent)
+		self.finish_weights()
 		if flt(self.net_cane_weight) <= 0:
 			frappe.throw(_("Net Weight must be greater than zero"))
 
