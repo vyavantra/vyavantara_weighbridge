@@ -19,6 +19,18 @@ GROUPS = {
 	"Cutting Contractor": ("cutting_contractor", "Cutting Contractor", "Link/Contractor Master"),
 	"Slip Boy": ("agent", "Slip Boy", "Link/Cane Agent"),
 }
+# Fields the report shows by name. An export writes a Link as the id it holds, so these are looked up here and
+# shown as plain text. A subquery, not a join, so the report's own `name` / `docstatus` conditions stay unambiguous.
+NAMED = {
+	"village": ("Village Master", "village_name"),
+	"transport_contractor": ("Contractor Master", "contractor_name"),
+	"cutting_contractor": ("Contractor Master", "contractor_name"),
+}
+
+
+def name_of(field):
+	doctype, title = NAMED[field]
+	return f"(select m.`{title}` from `tab{doctype}` m where m.name = `tabWeighment Slip`.`{field}`)"
 FILTER_FIELDS = ("shift", "farmer", "village", "vehicle", "delivery_type", "agent")
 
 
@@ -52,7 +64,9 @@ def detail(condition, values):
 		{"label": _("Serial"), "fieldname": "serial_no", "fieldtype": "Int", "width": 60},
 		{"label": _("Vehicle"), "fieldname": "vehicle_no", "fieldtype": "Data", "width": 110},
 		{"label": _("Cane Supplier"), "fieldname": "farmer_name", "fieldtype": "Data", "width": 150},
-		{"label": _("Village"), "fieldname": "village", "fieldtype": "Link", "options": "Village Master", "width": 100},
+		{"label": _("Village"), "fieldname": "village", "fieldtype": "Data", "width": 110},
+		{"label": _("Transport Contractor"), "fieldname": "transport_contractor_name", "fieldtype": "Data", "width": 160},
+		{"label": _("Cutting Contractor"), "fieldname": "cutting_contractor_name", "fieldtype": "Data", "width": 160},
 		{"label": _("Delivery"), "fieldname": "delivery_type", "fieldtype": "Data", "width": 110},
 		{"label": _("Loaded (Kg)"), "fieldname": "gross_weight", "fieldtype": "Int", "width": 100},
 		{"label": _("Empty (Kg)"), "fieldname": "tare_weight", "fieldtype": "Int", "width": 100},
@@ -67,7 +81,10 @@ def detail(condition, values):
 		{"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 90},
 	]
 	data = frappe.db.sql(
-		f"""select name, slip_date, shift, serial_no, vehicle_no, farmer_name, village, delivery_type,
+		f"""select name, slip_date, shift, serial_no, vehicle_no, farmer_name,
+		ifnull({name_of("village")}, village_name) as village,
+		{name_of("transport_contractor")} as transport_contractor_name,
+		{name_of("cutting_contractor")} as cutting_contractor_name, delivery_type,
 		gross_weight, tare_weight, cane_weight, mat_weight, other_deduction_percent, other_deduction, net_cane_weight, cane_rate,
 		round(net_cane_weight / 1000 * cane_rate, 2) as amount, deduction_reason,
 		case docstatus when 0 then 'Draft' when 1 then 'Submitted' else 'Cancelled' end as status
@@ -87,10 +104,15 @@ def grouped(group, condition, values):
 	field, label, ftype = GROUPS[group]
 	extra = " and ifnull(deduction_reason, '') != ''" if group == "Deduction Reason" else ""
 	col = {"label": _(label), "fieldname": "grp", "width": 170}
-	if "/" in ftype:
+	by_name = field in NAMED
+	if by_name:
+		col["fieldtype"] = "Data"
+	elif "/" in ftype:
 		col.update(fieldtype="Link", options=ftype.split("/")[1])
 	else:
 		col["fieldtype"] = ftype
+	# grouped by id but shown, charted and exported by name (the id when the name is missing)
+	shown = f"ifnull({name_of(field)}, `{field}`)" if by_name else f"`{field}`"
 	columns = [
 		col,
 		{"label": _("Trips"), "fieldname": "trips", "fieldtype": "Int", "width": 70},
@@ -102,7 +124,7 @@ def grouped(group, condition, values):
 		{"label": _("Amount"), "fieldname": "amount", "fieldtype": "Currency", "width": 120},
 	]
 	data = frappe.db.sql(
-		f"""select `{field}` as grp, count(*) as trips, cast(sum(gross_weight) as signed) as gross, cast(sum(tare_weight) as signed) as tare,
+		f"""select {shown} as grp, count(*) as trips, cast(sum(gross_weight) as signed) as gross, cast(sum(tare_weight) as signed) as tare,
 		cast(sum(mat_weight + other_deduction) as signed) as deductions, cast(sum(net_cane_weight) as signed) as net,
 		round(sum(net_cane_weight) / 1000, 3) as net_ton,
 		round(sum(net_cane_weight / 1000 * cane_rate), 2) as amount
