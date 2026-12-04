@@ -9,7 +9,12 @@ const REQUIRED_BEFORE_WEIGHT = ["farmer", "delivery_type", "vehicle"];
 const AUTO_SAVE_AFTER_FETCH = true;
 
 frappe.ui.form.on("Weighment Slip", {
+	on_submit(frm) {
+		vyavantra.weighbridge.celebrate(__("Weighment Slip {0} submitted", [frm.docname]));
+	},
 	setup(frm) {
+		vyavantra.weighbridge.replace_submit_confirm(frm, submit_warning);
+		show_empty_when_submitted(frm);
 		// each contractor field lists only the contractors of its own type
 		frm.set_query("transport_contractor", () => ({ filters: { contractor_type: ["in", ["Tractor Contractor", "Tractor / Cutting Contractor"]], disabled: 0 } }));
 		frm.set_query("cutting_contractor", () => ({ filters: { contractor_type: ["in", ["Cutting Contractor", "Tractor / Cutting Contractor"]], disabled: 0 } }));
@@ -28,6 +33,9 @@ frappe.ui.form.on("Weighment Slip", {
 	},
 	refresh(frm) {
 		frm.page.wrapper.addClass("wbs-slip"); // scopes weighment_slip.css to this form only
+		// a submitted slip is look-only: its links are not clickable (see the scss)
+		frm.page.wrapper.toggleClass("wbs-slip-locked", frm.doc.docstatus > 0);
+		vyavantra.weighbridge.hide_print_until_submitted(frm, __("Submit the slip first - it is printed after it is submitted"));
 		collapse_sidebar(frm);
 
 		// ── Desktop-App Layout: show both tabs side-by-side ──
@@ -299,16 +307,8 @@ const WEIGHT_TIME_FIELD = { gross_weight: "gross_weight_time", tare_weight: "tar
 async function fetch_next_weight(frm) {
 	if (frm.doc.docstatus !== 0) return;
 
-	const missing = REQUIRED_BEFORE_WEIGHT.filter((f) => frm.fields_dict[f] && !frm.doc[f]).map((f) =>
-		__(frm.fields_dict[f].df.label)
-	);
-	if (missing.length) {
-		return frappe.msgprint({
-			title: __("Fill Field Slip details first"),
-			indicator: "orange",
-			message: __("Please fill: {0}", [missing.join(", ")]),
-		});
-	}
+	const blocked = await blocked_before_weighing(frm);
+	if (blocked) return frappe.msgprint(blocked);
 
 	let field;
 	if (!flt(frm.doc.gross_weight)) field = "gross_weight";
@@ -375,6 +375,52 @@ function capture(frm, field) {
 	});
 }
 
+// Why a weight cannot be taken yet, as a msgprint, or nothing when it can. Checked before the scale is read - not
+// left to the save that follows the reading - so nothing is taken for a slip that would then be refused.
+async function blocked_before_weighing(frm) {
+	const missing = REQUIRED_BEFORE_WEIGHT.filter((f) => frm.fields_dict[f] && !frm.doc[f]).map((f) =>
+		__(frm.fields_dict[f].df.label)
+	);
+	// either trolley will do (the fields are mandatory when the other is empty)
+	if (!frm.doc.trolley_type && !frm.doc.trolley_type_2) missing.push(__("Trolley Type 1 or Trolley Type 2"));
+	if (missing.length) {
+		return { title: __("Fill Field Slip details first"), indicator: "orange", message: __("Please fill: {0}", [missing.join(", ")]) };
+	}
+	if (frm.doc.field_slip_number) {
+		const used = await frappe.xcall(WS_PATH + "duplicate_field_slip", { field_slip_number: frm.doc.field_slip_number, name: frm.doc.name });
+		if (used) {
+			return {
+				title: __("Field Slip Number already used"),
+				indicator: "red",
+				message: __("Field Slip Number {0} is already on Weighment Slip {1}", [frm.doc.field_slip_number.bold(), used]),
+			};
+		}
+	}
+}
+
+// Frappe hides a read-only field that has no value, so once a slip is submitted every empty field vanishes. Each
+// field the form shows stays shown, empty or not; the ones hidden on purpose stay hidden.
+// Set on the control itself: Frappe keeps a separate copy of each field's definition (df) for every document, so a
+// hook put on the df is lost the moment the form is opened on another slip.
+function show_empty_when_submitted(frm) {
+	Object.values(frm.fields_dict).forEach((control) => {
+		if (frappe.model.no_value_type.includes(control.df.fieldtype)) return;
+		const base = Object.getPrototypeOf(control).get_status;
+		control.get_status = function (explain) {
+			const status = base.call(this, explain);
+			const df = this.df;
+			if (status !== "None" || frm.doc.docstatus < 1 || cint(df.hidden) || cint(df.hidden_due_to_dependency)) return status;
+			return frappe.perm.get_field_display_status(df, frm.doc, frm.perm);
+		};
+	});
+}
+
+// The question before Submit, in place of Frappe's "Permanently Submit?": a submitted slip cannot be changed.
+function submit_warning(frm) {
+	return `<span class="wbs-confirm-datetime wbs-confirm-warning">${__("Check every field. After Submit the slip cannot be changed or reverted.")}</span>
+		<span class="wbs-confirm-question">${__("Are all the fields correct? Submit Weighment Slip {0}?", [frappe.utils.escape_html(String(frm.docname))])}</span>`;
+}
+
 // weights tab layout: public/scss/_weighment_slip.scss
 const COMPUTED_WEIGHTS = ["cane_weight", "mat_weight", "net_after_binding", "other_deduction", "net_cane_weight"];
 
@@ -420,17 +466,9 @@ function inject_card_headers(frm) {
 async function capture_with_confirm(frm, field, label) {
 	if (frm.doc.docstatus !== 0) return;
 
-	// Require the identifying fields before accepting any weight
-	const missing = REQUIRED_BEFORE_WEIGHT.filter((f) => frm.fields_dict[f] && !frm.doc[f]).map((f) =>
-		__(frm.fields_dict[f].df.label)
-	);
-	if (missing.length) {
-		return frappe.msgprint({
-			title: __("Fill Field Slip details first"),
-			indicator: "orange",
-			message: __("Please fill: {0}", [missing.join(", ")]),
-		});
-	}
+	// before the scale is read: the slip must be complete and its Field Slip Number unused
+	const blocked = await blocked_before_weighing(frm);
+	if (blocked) return frappe.msgprint(blocked);
 
 	// If a weight is already recorded, confirm before overwriting
 	if (flt(frm.doc[field])) {
@@ -492,6 +530,12 @@ function print_diesel_pavti(name) {
 }
 
 function create_diesel_pavti(frm) {
+	// the pump set on the Default Masters tab of Weighbridge Settings
+	frappe.xcall("vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighbridge_settings.weighbridge_settings.get_default_masters")
+		.then((defaults) => show_diesel_pavti_dialog(frm, defaults.petrol_pump));
+}
+
+function show_diesel_pavti_dialog(frm, default_pump) {
 	// the slip's own contractor and tractor are fixed; a slip without them has them chosen here
 	const d = new frappe.ui.Dialog({
 		title: __("Create Diesel Issue Pavti"),
@@ -509,32 +553,47 @@ function create_diesel_pavti(frm) {
 				fieldname: "tractor_number", fieldtype: "Link", options: "Tractor Number", label: __("Tractor Number"), reqd: 1,
 				default: frm.doc.vehicle, read_only: frm.doc.vehicle ? 1 : 0,
 			},
-			{ fieldname: "petrol_pump", fieldtype: "Link", options: "Petrol Pump", label: __("Petrol Pump Name"), reqd: 1 },
+			{ fieldname: "petrol_pump", fieldtype: "Link", options: "Petrol Pump", label: __("Petrol Pump Name"), reqd: 1, default: default_pump },
+			{
+				fieldname: "issue_time", fieldtype: "Time", label: __("Issue Time"), reqd: 1, default: frappe.datetime.now_time(),
+				onchange() {
+					// the shift follows the time; it stays editable
+					const time = d.get_value("issue_time");
+					if (time) frappe.xcall(DIESEL_PATH + "get_shift", { issue_time: time }).then((s) => s && d.set_value("shift", s));
+				},
+			},
+			{ fieldname: "shift", fieldtype: "Link", options: "Weighbridge Shift", label: __("Shift"), reqd: 1 },
 			{ fieldname: "diesel_qty", fieldtype: "Float", label: __("Diesel Qty (Litre)"), reqd: 1 },
 		],
 		primary_action_label: __("Create"),
 		primary_action(values) {
 			if (flt(values.diesel_qty) <= 0) return frappe.msgprint(__("Diesel Qty must be greater than zero"));
-			d.disable_primary_action();
-			frappe
-				.call({
-					method: DIESEL_PATH + "create_from_weighment_slip",
-					args: {
-						weighment_slip: frm.doc.name, petrol_pump: values.petrol_pump, diesel_qty: values.diesel_qty,
-						transport_contractor: values.transport_contractor, tractor_number: values.tractor_number,
-						disel_pavati_no: values.disel_pavati_no,
-					},
-				})
-				.then((r) => {
-					d.hide();
-					frm.reload_doc();
-					frappe.confirm(
-						__("Diesel Pavti {0} is created. Print it now?", [r.message]),
-						() => print_diesel_pavti(r.message)
-					);
-				})
-				.catch(() => d.enable_primary_action());
+			frappe.confirm(
+				vyavantra.weighbridge.diesel_datetime_question(
+					values.issue_date, values.issue_time, values.shift, __("Are these correct? Create the Diesel Pavti?")
+				),
+				() => create(values)
+			);
 		},
 	});
+	const create = (values) => {
+		d.disable_primary_action();
+		frappe
+			.call({
+				method: DIESEL_PATH + "create_from_weighment_slip",
+				args: {
+					weighment_slip: frm.doc.name, petrol_pump: values.petrol_pump, diesel_qty: values.diesel_qty,
+					transport_contractor: values.transport_contractor, tractor_number: values.tractor_number,
+					disel_pavati_no: values.disel_pavati_no, issue_time: values.issue_time, shift: values.shift,
+				},
+			})
+			.then((r) => {
+				d.hide();
+				frm.reload_doc();
+				print_diesel_pavti(r.message);
+			})
+			.catch(() => d.enable_primary_action());
+	};
 	d.show();
+	d.fields_dict.issue_time.df.onchange();
 }

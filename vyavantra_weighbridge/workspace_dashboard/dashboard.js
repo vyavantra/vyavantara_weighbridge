@@ -10,13 +10,16 @@
 			if (kind === "new") {
 				frappe.new_doc(target);
 			} else if (kind === "drafts") {
-				frappe.set_route("list", target, { docstatus: 0 });
+				frappe.route_options = { docstatus: "0" }; // a string: Frappe drops a plain 0 as empty
+				frappe.set_route("list", target);
 			} else if (kind === "report") {
 				// every report here is a Script Report, and those only ever open at
 				// /app/query-report/<name>. The doctype/view/report route is for
 				// Report Builder reports and renders nothing for these.
 				frappe.set_route("query-report", target);
 			} else {
+				// a tile opens the list on the filters it was counted with (set below, once the figures are in)
+				frappe.route_options = el._filters || null;
 				frappe.set_route("list", target);
 			}
 		};
@@ -33,6 +36,11 @@
 			});
 		}
 	});
+
+	// each link gets the small round document icon the cards show beside it
+	const LINK_ICON = '<span class="vwb-lic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
+		'<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M9 13h6M9 17h6" stroke-linecap="round"/></svg></span>';
+	root.querySelectorAll(".vwb-link").forEach((el) => el.insertAdjacentHTML("afterbegin", LINK_ICON));
 
 	// ── hide what this user may not open ──────────────────────────
 	// Runs twice: once straight away off frappe's own boot data, then again when the
@@ -62,7 +70,7 @@
 			return list.some((dt) => can[dt] !== false);
 		};
 
-		root.querySelectorAll(".vwb-link, .vwb-stat, .vwb-new").forEach((el) => {
+		root.querySelectorAll(".vwb-link, .vwb-stat, .vwb-new, .vwb-qa").forEach((el) => {
 			if (!allowed(el)) el.hidden = true;
 		});
 		// a card with nothing left to show goes too
@@ -70,6 +78,8 @@
 			const live = card.querySelectorAll(".vwb-link:not([hidden])").length;
 			if (!live) card.hidden = true;
 		});
+		const quick = root.querySelector(".vwb-quick");
+		if (quick && !quick.querySelectorAll(".vwb-qa:not([hidden])").length) quick.hidden = true;
 		// and if every tile went, drop the whole strip so there is no empty gap
 		const stats = root.querySelector(".vwb-stats");
 		if (stats && !stats.querySelectorAll(".vwb-stat:not([hidden])").length) {
@@ -115,34 +125,54 @@
 			'<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.6" fill="#0d7a3e"/>';
 	}
 
+	// the last seven days as bars, beside This month
+	function bars(trend) {
+		const svg = $("bars");
+		if (!svg || !trend || !trend.length) return;
+		const vals = trend.map((d) => d.kg || 0);
+		const max = Math.max.apply(null, vals) || 1;
+		const n = vals.length, W = 84, H = 36, gap = 4, bw = (W - gap * (n - 1)) / n;
+		svg.innerHTML = vals.map((v, i) => {
+			const h = Math.max(3, (v / max) * (H - 2));
+			return '<rect x="' + (i * (bw + gap)).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + bw.toFixed(1) +
+				'" height="' + h.toFixed(1) + '" rx="2" fill="#3b6fe0" opacity="' + (0.3 + 0.7 * (i + 1) / n).toFixed(2) + '"/>';
+		}).join("");
+	}
+
 	applyPermissions(null); // immediate pass, before the server is asked anything
 
 	frappe.call({ method: "vyavantra_weighbridge.api.workspace_stats" }).then((r) => {
 		const s = (r && r.message) || {};
 		applyPermissions(s.can_read);
 
-		const d = frappe.datetime.str_to_obj(s.date || frappe.datetime.get_today());
-		$("date").textContent = d.toLocaleDateString("en-IN", {
-			weekday: "long", day: "numeric", month: "long", year: "numeric",
-		});
-
 		if (s.can_read_slips) {
-			put("today_slips", fmt(s.today_slips), !s.today_slips);
-			$("today_kg").textContent = s.today_slips
-				? tonnes(s.today_kg) + " MT weighed"
-				: "no slips yet today";
+			const slips = (n) => fmt(n) + " slip" + (n === 1 ? "" : "s");
 			put("month_kg", tonnes(s.month_kg) + " MT", !s.month_kg);
-			$("month_slips").textContent = fmt(s.month_slips) + " slip" + (s.month_slips === 1 ? "" : "s");
+			$("month_slips").textContent = slips(s.month_slips);
+			put("today_kg_v", tonnes(s.today_kg) + " MT", !s.today_kg);
+			$("today_kg").textContent = s.today_slips ? slips(s.today_slips) + " submitted" : "no slips yet today";
+			if (s.shift) {
+				put("shift_kg", tonnes(s.shift_kg) + " MT", !s.shift_kg);
+				$("shift_name").textContent = s.shift + " \u00b7 " + slips(s.shift_slips);
+			} else {
+				put("shift_kg", "\u2014", true);
+				$("shift_name").textContent = "no shift running now";
+			}
 			put("open_drafts", fmt(s.open_drafts), !s.open_drafts);
+			$("tile_drafts").classList.toggle("is-pending", s.open_drafts > 0);
 			sparkline(s.trend);
+			bars(s.trend);
+
+			// what each tile opens: the submitted slips that were counted in it, by shift day
+			const tile = (role, filters) => { const el = $(role); if (el) el._filters = filters; };
+			tile("tile_month", { docstatus: 1, shift_day: ["between", [s.month_from, s.date]] });
+			tile("tile_today", { docstatus: 1, shift_day: s.date });
+			if (s.shift) tile("tile_shift", { docstatus: 1, shift: s.shift, shift_day: s.shift_day });
 		}
-		put("pending_bills", fmt(s.pending_bills), !s.pending_bills);
 	}).catch(() => {
 		// the figures are a bonus; the links must keep working without them
 		root.querySelectorAll(".vwb-stat").forEach((el) => { el.hidden = true; });
 		const strip = root.querySelector(".vwb-stats");
 		if (strip) strip.hidden = true;
-		const dt = $("date");
-		if (dt) dt.textContent = "";
 	});
 })();

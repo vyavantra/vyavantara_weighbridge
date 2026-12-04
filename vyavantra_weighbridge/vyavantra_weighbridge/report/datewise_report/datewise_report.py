@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
-from vyavantra_weighbridge.report_utils import check_access, delivery_types, tons
+from vyavantra_weighbridge.report_utils import check_access, delivery_types, shift_day_between, tons
 
 
 def execute(filters=None):
@@ -16,8 +16,8 @@ def execute(filters=None):
 		frappe.throw(_("From Date cannot be after To Date"))
 	rows = frappe.db.sql(
 		"""select delivery_type, count(*) nos, sum(net_cane_weight) kg from `tabWeighment Slip`
-		where docstatus = 1 and net_cane_weight > 0 and slip_date between %s and %s group by delivery_type""",
-		(from_date, to_date), as_dict=True,
+		where docstatus = 1 and net_cane_weight > 0 and """ + shift_day_between("`tabWeighment Slip`") + """ group by delivery_type""",
+		{"from_date": from_date, "to_date": to_date}, as_dict=True,
 	)
 	types = delivery_types([r.delivery_type for r in rows])
 	acc = {t: [0, 0.0] for t in types}

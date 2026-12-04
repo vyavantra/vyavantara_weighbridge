@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import cstr, flt, getdate
 
 from vyavantra_weighbridge.billing import SlipBill, same_doc
+from vyavantra_weighbridge.report_utils import shift_day_between, slip_day
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import get_rate_master_rates
 
 DEPOSIT_PERCENT = 10
@@ -69,7 +70,7 @@ class TractorContractorBill(SlipBill):
 			select d.name from `tabDiesel Issue Entry` d
 			where d.docstatus = 1
 			  and d.disel_receiver_name = %(party)s
-			  and d.issue_date between %(from_date)s and %(to_date)s
+			  and {shift_day}
 			  and ifnull(d.tractor_bill, '') = ''
 			  and not exists (
 				select 1 from `tabTractor Bill Slip` c
@@ -78,8 +79,8 @@ class TractorContractorBill(SlipBill):
 				  and c.diesel_issue_entry = d.name
 				  and b.docstatus < 2 and b.name != %(current)s
 			  )
-			order by d.issue_date, d.name
-			""",
+			order by d.issue_date, d.issue_time, d.name
+			""".format(shift_day=shift_day_between("d", "issue_date", "issue_time", "shift")),
 			{"party": cstr(self.contractor), "from_date": self.from_date, "to_date": self.to_date,
 			 "current": self.name or ""},
 		)
@@ -144,12 +145,12 @@ class TractorContractorBill(SlipBill):
 	def set_slip_row(self, row):
 		slip = frappe.db.get_value(
 			"Weighment Slip", row.slip,
-			["slip_date", "vehicle_no", "village_name", "route", "distance", "delivery_type", "net_cane_weight"],
+			["slip_date", "slip_time", "shift", "vehicle_no", "village_name", "route", "distance", "delivery_type", "net_cane_weight"],
 			as_dict=True,
 		)
 		if not slip:
 			frappe.throw(_("Weighment Slip {0} does not exist").format(row.slip))
-		rates = get_rate_master_rates(slip.slip_date, slip.delivery_type)
+		rates = get_rate_master_rates(slip_day(slip.slip_date, slip.slip_time, slip.shift), slip.delivery_type)
 		if not rates:
 			frappe.throw(_("No Cane Rate Master for {0} on {1}").format(slip.delivery_type, slip.slip_date))
 		row.update({
@@ -162,7 +163,7 @@ class TractorContractorBill(SlipBill):
 		# the one diesel issue made against this slip, unless another bill already recovered it
 		diesel = frappe.db.get_value(
 			"Diesel Issue Entry", {"weighment_slip": row.slip, "docstatus": 1},
-			["name", "disel_qty", "tractor_bill", "disel_receiver_name", "issue_date"],
+			["name", "disel_qty", "tractor_bill", "disel_receiver_name", "issue_date", "issue_time", "shift"],
 			as_dict=True,
 		)
 		if (
@@ -172,13 +173,13 @@ class TractorContractorBill(SlipBill):
 			and not self.diesel_taken_elsewhere(diesel.name)
 		):
 			row.diesel_issue_entry, row.diesel_qty = diesel.name, flt(diesel.disel_qty)
-			self.set_diesel_amount(row, diesel.issue_date)
+			self.set_diesel_amount(row, slip_day(diesel.issue_date, diesel.issue_time, diesel.shift))
 		else:
 			row.diesel_issue_entry, row.diesel_qty, row.diesel_rate, row.diesel_amount = None, 0, 0, 0
 
 	def set_diesel_row(self, row):
 		diesel = frappe.db.get_value(
-			"Diesel Issue Entry", row.diesel_issue_entry, ["issue_date", "disel_qty", "tractor_number"], as_dict=True
+			"Diesel Issue Entry", row.diesel_issue_entry, ["issue_date", "issue_time", "shift", "disel_qty", "tractor_number"], as_dict=True
 		)
 		if not diesel:
 			frappe.throw(_("Diesel Issue Entry {0} does not exist").format(row.diesel_issue_entry))
@@ -188,7 +189,7 @@ class TractorContractorBill(SlipBill):
 			"village": None, "route": None, "distance": 0, "delivery_type": None,
 			"net_weight": 0, "quantity": 0, "rate": 0, "amount": 0, "diesel_qty": flt(diesel.disel_qty),
 		})
-		self.set_diesel_amount(row, diesel.issue_date)
+		self.set_diesel_amount(row, slip_day(diesel.issue_date, diesel.issue_time, diesel.shift))
 
 	def set_diesel_amount(self, row, issue_date):
 		row.diesel_rate = get_diesel_rate(issue_date)

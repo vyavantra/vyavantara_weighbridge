@@ -427,6 +427,15 @@ $member-section: '.wbs-slip .form-section[data-fieldname="member_information_sec
 	}
 }
 
+/* A submitted Weighment Slip is look-only: a read-only Link is drawn as a link to its record, and clicking it opens
+   the farmer, village, contractor... where it can be edited. Here it is just text. */
+.wbs-slip-locked .frappe-control .control-value a {
+	pointer-events: none;
+	color: inherit;
+	text-decoration: none;
+	cursor: default;
+}
+
 /* ┌──────────────────────────────────────────────────────────────────────────┐
    │  9.  FIELD BORDERS                                                      │
    │      Every box on the slip used to carry the same flat grey line, so a  │

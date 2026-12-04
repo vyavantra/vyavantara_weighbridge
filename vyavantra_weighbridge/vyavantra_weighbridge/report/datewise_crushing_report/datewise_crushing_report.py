@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
-from vyavantra_weighbridge.report_utils import check_access, fmt_date, tons
+from vyavantra_weighbridge.report_utils import check_access, fmt_date, shift_day, shift_day_between, tons
 
 
 def execute(filters=None):
@@ -15,15 +15,15 @@ def execute(filters=None):
 	if from_date > to_date:
 		frappe.throw(_("From Date cannot be after To Date"))
 	rows = frappe.db.sql(
-		"""select s.slip_date, s.name slip_no, s.farmer_name, v.village_name village, s.variety, s.vehicle_no vehicle,
+		f"""select {shift_day("s")} as slip_date, s.name slip_no, s.farmer_name, v.village_name village, s.variety, s.vehicle_no vehicle,
 			cc.contractor_name todani_contractor, tc.contractor_name transporter, s.net_cane_weight
 		from `tabWeighment Slip` s
 		left join `tabVillage Master` v on v.name = s.village
 		left join `tabContractor Master` cc on cc.name = s.cutting_contractor
 		left join `tabContractor Master` tc on tc.name = s.transport_contractor
-		where s.docstatus = 1 and s.net_cane_weight > 0 and s.slip_date between %s and %s
-		order by s.slip_date, s.slip_time, s.name""",
-		(from_date, to_date), as_dict=True,
+		where s.docstatus = 1 and s.net_cane_weight > 0 and {shift_day_between("s")}
+		order by slip_date, s.slip_date, s.slip_time, s.name""",
+		{"from_date": from_date, "to_date": to_date}, as_dict=True,
 	)
 	columns = [
 		{"fieldname": "sr_no", "label": _("Sr No"), "fieldtype": "Int", "width": 60},

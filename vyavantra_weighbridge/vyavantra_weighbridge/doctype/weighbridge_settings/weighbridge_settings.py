@@ -9,6 +9,19 @@ from frappe.utils import cint, flt
 from vyavantra_weighbridge.utils import LOGO_LIMITS
 
 
+# Masters a new document starts with, set on the Default Masters tab of Weighbridge Settings.
+# {key: settings field}; to default another master, add its field there and its key here.
+DEFAULT_MASTERS = {"petrol_pump": "default_petrol_pump"}
+
+
+@frappe.whitelist()
+def get_default_masters():
+	"""{key: master} for every default set in Weighbridge Settings; the forms fill their new documents from it.
+	Open to every user, as the forms are: it holds names of masters, nothing else."""
+	settings = frappe.get_cached_doc("Weighbridge Settings")
+	return {key: settings.get(field) for key, field in DEFAULT_MASTERS.items() if settings.get(field)}
+
+
 class WeighbridgeSettings(Document):
 	def validate(self):
 		self.validate_opening_totals()
@@ -31,5 +44,6 @@ class WeighbridgeSettings(Document):
 				frappe.throw(_("Row {0}: Opening Nos and Tonnage cannot be negative").format(row.idx))
 
 	def on_update(self):
+		frappe.clear_cache(doctype=self.doctype)
 		# the logo size travels in the boot data, which is cached per user
 		frappe.cache.delete_key("bootinfo")

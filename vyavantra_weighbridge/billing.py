@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cstr, flt
 
+from vyavantra_weighbridge.report_utils import shift_day_between
+
 BILL_DOCTYPES = ("Farmer Bill", "Tractor Contractor Bill", "Todani Contractor Bill", "Agent Bill")
 
 
@@ -38,6 +40,8 @@ class SlipBill(Document):
 		if self.from_date and self.to_date and self.from_date > self.to_date:
 			frappe.throw(_("From Date cannot be after To Date"))
 		self.validate_party()
+		self.check_period_free()
+		self.check_slips_free()
 		self.calculate()
 		if self.docstatus == 0:
 			self.paid_amount = 0
@@ -46,7 +50,51 @@ class SlipBill(Document):
 	def validate_party(self):
 		pass
 
+	def check_period_free(self):
+		"""One saved (unpaid) bill per party and period. A party whose bill for 1 to 10 December is still saved
+		is not billed for those dates again - the saved bill is submitted or deleted first. A bill for other
+		dates, say 11 to 13 December, is a different period and is fine."""
+		if self.docstatus != 0 or not (self.get(self.party_field) and self.from_date and self.to_date):
+			return
+		other = frappe.db.get_value(
+			self.doctype,
+			{self.party_field: self.get(self.party_field), "from_date": self.from_date, "to_date": self.to_date,
+			 "docstatus": 0, "name": ["!=", cstr(self.name)]},
+			"name",
+		)
+		if other:
+			frappe.throw(
+				_("{0} {1} is already saved for the same party and period. Submit or delete it first.").format(
+					_(self.doctype), frappe.bold(other)),
+				title=_("Bill Already Saved"),
+			)
+
+	def check_slips_free(self, lock=False):
+		"""No slip may be in two bills. fetch_slips already leaves out slips that another bill has, but a list
+		that was fetched before that bill was saved - a slow server, two users on the same party - still holds
+		them. So the slips are checked when the bill is saved and again when it is submitted; on submit they are
+		locked first so that two bills submitted together cannot both pass."""
+		slips = [row.slip for row in self.slips if row.slip]
+		if not slips:
+			return
+		if lock:
+			frappe.db.sql("select name from `tabWeighment Slip` where name in %s for update", [tuple(slips)])
+		child = self.meta.get_field("slips").options
+		taken = frappe.db.sql(
+			f"""select c.slip, c.parent from `tab{child}` c inner join `tab{self.doctype}` b on b.name = c.parent
+			where c.parenttype = %(bill)s and c.slip in %(slips)s and b.docstatus < 2 and b.name != %(current)s""",
+			{"bill": self.doctype, "slips": tuple(slips), "current": cstr(self.name)},
+		)
+		if taken:
+			slip, bill = taken[0]
+			frappe.throw(
+				_("Weighment Slip {0} is already in {1} {2}").format(
+					frappe.bold(slip), _(self.doctype), frappe.bold(bill)),
+				title=_("Slip Already Billed"),
+			)
+
 	def before_submit(self):
+		self.check_slips_free(lock=True)
 		if not self.slips:
 			frappe.throw(_("No weighment slips to bill. Check the dates and the party - there may be nothing unbilled in that period."))
 		self.check_balances()
@@ -127,7 +175,7 @@ class SlipBill(Document):
 			select ws.name from `tabWeighment Slip` ws
 			where ws.docstatus = 1
 			  and ws.`{slip_party}` = %(party)s
-			  and ws.slip_date between %(from_date)s and %(to_date)s
+			  and {shift_day}
 			  and ifnull(ws.`{flag}`, '') = ''
 			  and not exists (
 				select 1 from `tab{child}` c
@@ -137,7 +185,7 @@ class SlipBill(Document):
 			  )
 			order by ws.slip_date, ws.serial_no, ws.name
 			""".format(slip_party=self.slip_party_field, flag=self.flag_field,
-					   child=child, bill=self.doctype),
+					   child=child, bill=self.doctype, shift_day=shift_day_between("ws")),
 			{"party": cstr(self.get(self.party_field)), "from_date": self.from_date, "to_date": self.to_date,
 			 "bill": self.doctype, "current": self.name or ""},
 		)
@@ -415,7 +463,7 @@ def parties_with_unbilled_slips(doctype, txt, searchfield, start, page_len, filt
 			select 1 from `tabWeighment Slip` ws
 			where ws.docstatus = 1
 			  and ws.`{slip_party}` = p.name
-			  and ws.slip_date between %(from_date)s and %(to_date)s
+			  and {shift_day}
 			  and ifnull(ws.`{flag}`, '') = ''
 			  and not exists (
 				select 1 from `tab{child}` c
@@ -429,6 +477,7 @@ def parties_with_unbilled_slips(doctype, txt, searchfield, start, page_len, filt
 		""".format(
 			name_select=name_select, party_doctype=doctype, conditions=" and ".join(conditions) or "1 = 1",
 			search=search, slip_party=slip_party, flag=flag, bill_doctype=bill_doctype, child=child,
+			shift_day=shift_day_between("ws"),
 		),
 		dict(values, start=start, page_len=page_len),
 	)

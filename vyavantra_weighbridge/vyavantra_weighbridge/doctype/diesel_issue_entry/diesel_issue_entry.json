@@ -6,22 +6,24 @@
  "engine": "InnoDB",
  "field_order": [
   "section_break_mjvs",
-  "issue_date",
-  "disel_qty",
+  "disel_pavati_no",
+  "pump_name",
+  "petrol_pump_name",
   "amended_from",
   "note",
   "column_break_wtim",
-  "disel_pavati_no",
-  "tractor_number",
+  "issue_date",
+  "disel_receiver_name",
   "vehicle_no",
   "column_break_tlzb",
-  "disel_receiver_name",
+  "issue_time",
+  "tractor_number",
   "contractor_name",
   "weighment_slip",
   "column_break_wpyo",
-  "petrol_pump_name",
-  "pump_name",
-  "tractor_bill"
+  "shift",
+  "tractor_bill",
+  "disel_qty"
  ],
  "fields": [
   {
@@ -41,6 +43,21 @@
    "fieldtype": "Date",
    "in_standard_filter": 1,
    "label": "Issue Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "issue_time",
+   "fieldtype": "Time",
+   "label": "Issue Time",
+   "no_copy": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "shift",
+   "fieldtype": "Link",
+   "label": "Shift",
+   "no_copy": 1,
+   "options": "Weighbridge Shift",
    "reqd": 1
   },
   {
@@ -142,10 +159,11 @@
   }
  ],
  "grid_page_length": 50,
+ "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-01 15:18:19.883542",
+ "modified": "2026-12-04 00:03:58.163180",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Diesel Issue Entry",

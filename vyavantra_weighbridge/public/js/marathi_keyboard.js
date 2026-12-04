@@ -179,6 +179,18 @@ function setup_type_and_suggest(d) {
 
 // ─── Dialog ─────────────────────────────────────────────────────────────────
 
+// Copy to the clipboard; the older execCommand way is for a page that is not on https
+function copy_text(value) {
+	const old_way = () => {
+		const $tmp = $("<textarea>").appendTo("body").val(value).select();
+		const ok = document.execCommand("copy");
+		$tmp.remove();
+		return ok ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+	};
+	if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value).catch(old_way);
+	return old_way();
+}
+
 function open_marathi_keyboard() {
 	const d = new frappe.ui.Dialog({
 		title: __("Marathi Typing"),
@@ -210,8 +222,12 @@ function open_marathi_keyboard() {
 				frappe.show_alert({ message: __("Nothing to copy yet"), indicator: "orange" });
 				return;
 			}
-			frappe.utils.copy_to_clipboard(value);
-			frappe.show_alert({ message: __("Copied — now paste it (Ctrl+V) into the field you need"), indicator: "green" });
+			copy_text(value).then(() => {
+				// done: the popup goes, and the corner says so (Frappe's own "Copied to clipboard." is not used,
+				// so there is one message, not two)
+				d.hide();
+				vyavantra.weighbridge.big_toast(__("Text copied successfully - paste it with Ctrl+V"));
+			}).catch(() => frappe.msgprint({ message: __("Could not copy - select the text and press Ctrl+C"), indicator: "red" }));
 		},
 		secondary_action_label: __("Clear"),
 		secondary_action() {
@@ -233,8 +249,12 @@ function open_marathi_keyboard() {
 	setup_type_and_suggest(d);
 	suggest_box(d).hide();
 
+	// the cursor goes straight to the typing box. Frappe puts focus on an input of its own as the popup opens,
+	// and the click that opened it can take it back, so it is set again once the popup is on screen
+	const focus_type_box = () => d.fields_dict.type_box.$input.focus();
+	d.on_page_show = focus_type_box;
 	d.show();
-	setTimeout(() => d.fields_dict.type_box.$input.focus(), 200);
+	[0, 150, 400].forEach((ms) => setTimeout(focus_type_box, ms));
 }
 
 vyavantra.weighbridge.open_marathi_keyboard = open_marathi_keyboard;

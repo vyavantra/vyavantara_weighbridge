@@ -22,7 +22,9 @@
   "report_company_name",
   "report_phone",
   "cb_rh",
-  "report_address"
+  "report_address",
+  "tab_default_masters",
+  "default_petrol_pump"
  ],
  "fields": [
   {
@@ -132,6 +134,18 @@
    "fieldtype": "Link",
    "label": "Cane Purchase Account",
    "options": "Account"
+  },
+  {
+   "fieldname": "tab_default_masters",
+   "fieldtype": "Tab Break",
+   "label": "Default Masters"
+  },
+  {
+   "fieldname": "default_petrol_pump",
+   "fieldtype": "Link",
+   "label": "Default Petrol Pump",
+   "options": "Petrol Pump",
+   "description": "Filled in on every new Diesel Issue Entry and in the Create Diesel Issue Pavti popup."
   }
  ],
  "index_web_pages_for_search": 1,

@@ -6,11 +6,12 @@
  "engine": "InnoDB",
  "field_order": [
   "bill_date",
-  "from_date",
-  "to_date",
-  "cb_31",
   "contractor",
+  "cb_31",
+  "from_date",
   "contractor_name",
+  "column_break_rnfv",
+  "to_date",
   "contractor_type",
   "sb_payee_details",
   "aadhaar_number",
@@ -107,10 +108,10 @@
    "read_only": 1
   },
   {
+   "description": "Taken from the Contractor Master master. Change them there, not here.",
    "fieldname": "sb_payee_details",
    "fieldtype": "Section Break",
-   "label": "Contractor Payment Details",
-   "description": "Taken from the Contractor Master master. Change them there, not here."
+   "label": "Contractor Payment Details"
   },
   {
    "fetch_from": "contractor.aadhaar_number",
@@ -179,11 +180,11 @@
    "fieldtype": "Column Break"
   },
   {
+   "description": "How the money is sent - RTGS, NEFT, UPI, cheque, cash. Add new ones in the Mode of Payment master.",
    "fieldname": "mode_of_payment",
    "fieldtype": "Link",
    "label": "Mode of Payment",
-   "options": "Mode of Payment",
-   "description": "How the money is sent - RTGS, NEFT, UPI, cheque, cash. Add new ones in the Mode of Payment master."
+   "options": "Mode of Payment"
   },
   {
    "description": "Bank reference (UTR / cheque number) of the payment",
@@ -403,12 +404,16 @@
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "column_break_rnfv",
+   "fieldtype": "Column Break"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-18 22:18:04.300015",
+ "modified": "2026-12-03 23:09:26.005460",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Tractor Contractor Bill",

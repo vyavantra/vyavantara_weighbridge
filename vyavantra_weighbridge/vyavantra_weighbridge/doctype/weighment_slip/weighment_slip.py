@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, get_time, getdate, nowtime
 
+from vyavantra_weighbridge.duplicates import is_new_or_changed, throw_duplicate, tidy
+from vyavantra_weighbridge.report_utils import slip_day
 from vyavantra_weighbridge.weighing import stamp_for_submit
 
 BILL_LINKS = ("farmer_bill", "tractor_bill", "todani_bill", "agent_bill")
@@ -45,9 +47,33 @@ class WeighmentSlip(Document):
 			self.fetch_rates()
 		self.validate_contractors()
 		self.validate_trailers()
+		self.check_trolley()
+		self.check_field_slip()
 		self.calculate_weights()
 		if self.amended_from and not self.correction_reason:
 			frappe.throw(_("Please enter the reason for the re-weighing / correction"))
+
+	def before_print(self, settings=None):
+		"""Every print route - the print page, PDF, the preview - passes here. A draft is not printed: its date, shift
+		and rates are only settled when it is submitted."""
+		if self.docstatus == 0:
+			frappe.throw(_("Submit the Weighment Slip before printing it"), frappe.PermissionError)
+
+	def check_trolley(self):
+		"""Either Trolley Type will do. The form marks each one mandatory while the other is empty
+		(mandatory_depends_on), but Frappe applies that in the form only, so the server asks too."""
+		if self.docstatus < 2 and not (self.trolley_type or self.trolley_type_2):
+			frappe.throw(_("Select Trolley Type 1 or Trolley Type 2"), title=_("Trolley Type Required"))
+
+	def check_field_slip(self):
+		"""One paper field slip, one Weighment Slip. A cancelled slip gives its number up, so it can be amended."""
+		if not self.field_slip_number or not is_new_or_changed(self, "field_slip_number"):
+			return
+		self.field_slip_number = tidy(self.field_slip_number)
+		existing = duplicate_field_slip(self.field_slip_number, self.name)
+		if existing:
+			throw_duplicate(self.doctype, existing, _("Field Slip Number {0} is already on Weighment Slip {1}").format(
+				frappe.bold(self.field_slip_number), existing))
 
 	def validate_trailers(self):
 		"""The member's cane can arrive on two trailers behind one tractor, but not twice on the same one."""
@@ -84,7 +110,7 @@ class WeighmentSlip(Document):
 			self.transport_rate = 0
 
 	def fetch_rates(self):
-		rates = get_rate_master_rates(self.slip_date, self.delivery_type)
+		rates = get_rate_master_rates(slip_day(self.slip_date, self.slip_time, self.shift), self.delivery_type)
 		if not rates:
 			frappe.throw(
 				_("No Cane Rate Master has a rate for Delivery Type {0} on {1}").format(
@@ -151,7 +177,7 @@ class WeighmentSlip(Document):
 	def get_binding_percent(self):
 		"""Binding Deduction % of the Cane Rate Master that applies to this slip (set while the rates are fetched)."""
 		if "binding_deduction_percent" not in self.flags:
-			rates = get_rate_master_rates(self.slip_date, self.delivery_type)
+			rates = get_rate_master_rates(slip_day(self.slip_date, self.slip_time, self.shift), self.delivery_type)
 			self.flags.binding_deduction_percent = rates["binding_deduction_percent"] if rates else 0
 		return flt(self.flags.binding_deduction_percent)
 
@@ -165,6 +191,7 @@ class WeighmentSlip(Document):
 		# the slip carries the date and time of its submit, and with them the shift and the rates of that day
 		stamp_for_submit(self)
 		self.shift = get_shift_for_time(self.slip_time)
+		self.shift_day = slip_day(self.slip_date, self.slip_time, self.shift)
 		self.fetch_rates()
 		self.mat_weight = percent_of_kg(self.cane_weight, self.binding_deduction_percent)
 		self.finish_weights()
@@ -175,6 +202,18 @@ class WeighmentSlip(Document):
 		billed = [self.get(f) for f in BILL_LINKS if self.get(f)]
 		if billed:
 			frappe.throw(_("Weighment Slip is already billed in {0}. Cancel the bill first.").format(", ".join(billed)))
+
+
+@frappe.whitelist()
+def duplicate_field_slip(field_slip_number, name=None):
+	"""The Weighment Slip, not cancelled, that already carries this Field Slip Number. The form asks it before a
+	weight is read, so a duplicate is refused before anything is taken or saved."""
+	frappe.has_permission("Weighment Slip", "read", throw=True)
+	return frappe.db.get_value(
+		"Weighment Slip",
+		{"field_slip_number": tidy(field_slip_number), "docstatus": ["<", 2], "name": ["!=", str(name or "")]},
+		"name",
+	)
 
 
 @frappe.whitelist()

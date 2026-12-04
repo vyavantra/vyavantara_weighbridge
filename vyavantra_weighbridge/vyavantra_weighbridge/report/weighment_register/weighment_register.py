@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from vyavantra_weighbridge.report_utils import shift_day, shift_day_between
+
 STATUS = {"Submitted": "= 1", "Cancelled": "= 2", "Draft": "= 0", "All": "in (0, 1, 2)"}
 GROUPS = {
 	"Date": ("slip_date", "Date", "Date"),
@@ -38,7 +40,7 @@ def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	if not (filters.from_date and filters.to_date):
 		frappe.throw(_("From Date and To Date are required"))
-	where, values = ["slip_date between %(from_date)s and %(to_date)s"], dict(filters)
+	where, values = [shift_day_between("`tabWeighment Slip`")], dict(filters)
 	where.append(f"docstatus {STATUS.get(filters.status or 'Submitted', STATUS['Submitted'])}")
 	for f in FILTER_FIELDS:
 		if filters.get(f):
@@ -61,13 +63,11 @@ def detail(condition, values):
 		{"label": _("Slip"), "fieldname": "name", "fieldtype": "Link", "options": "Weighment Slip", "width": 140},
 		{"label": _("Date"), "fieldname": "slip_date", "fieldtype": "Date", "width": 95},
 		{"label": _("Shift"), "fieldname": "shift", "fieldtype": "Link", "options": "Weighbridge Shift", "width": 90},
-		{"label": _("Serial"), "fieldname": "serial_no", "fieldtype": "Int", "width": 60},
 		{"label": _("Vehicle"), "fieldname": "vehicle_no", "fieldtype": "Data", "width": 110},
 		{"label": _("Cane Supplier"), "fieldname": "farmer_name", "fieldtype": "Data", "width": 150},
 		{"label": _("Village"), "fieldname": "village", "fieldtype": "Data", "width": 110},
 		{"label": _("Transport Contractor"), "fieldname": "transport_contractor_name", "fieldtype": "Data", "width": 160},
 		{"label": _("Cutting Contractor"), "fieldname": "cutting_contractor_name", "fieldtype": "Data", "width": 160},
-		{"label": _("Delivery"), "fieldname": "delivery_type", "fieldtype": "Data", "width": 110},
 		{"label": _("Loaded (Kg)"), "fieldname": "gross_weight", "fieldtype": "Int", "width": 100},
 		{"label": _("Empty (Kg)"), "fieldname": "tare_weight", "fieldtype": "Int", "width": 100},
 		{"label": _("Cane (Kg)"), "fieldname": "cane_weight", "fieldtype": "Int", "width": 100},
@@ -75,27 +75,24 @@ def detail(condition, values):
 		{"label": _("Other Ded. (%)"), "fieldname": "other_deduction_percent", "fieldtype": "Percent", "width": 90},
 		{"label": _("Other Ded. (Kg)"), "fieldname": "other_deduction", "fieldtype": "Int", "width": 100},
 		{"label": _("Net Weight (Kg)"), "fieldname": "net_cane_weight", "fieldtype": "Int", "width": 110},
-		{"label": _("Rate / Ton"), "fieldname": "cane_rate", "fieldtype": "Currency", "width": 90},
-		{"label": _("Amount"), "fieldname": "amount", "fieldtype": "Currency", "width": 110},
-		{"label": _("Deduction Reason"), "fieldname": "deduction_reason", "fieldtype": "Data", "width": 160},
-		{"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 90},
+		{"label": _("Net Weight (Ton)"), "fieldname": "net_ton", "fieldtype": "Float", "precision": 3, "width": 110},
 	]
 	data = frappe.db.sql(
-		f"""select name, slip_date, shift, serial_no, vehicle_no, farmer_name,
+		f"""select name, slip_date, shift, vehicle_no, farmer_name,
 		ifnull({name_of("village")}, village_name) as village,
 		{name_of("transport_contractor")} as transport_contractor_name,
-		{name_of("cutting_contractor")} as cutting_contractor_name, delivery_type,
-		gross_weight, tare_weight, cane_weight, mat_weight, other_deduction_percent, other_deduction, net_cane_weight, cane_rate,
-		round(net_cane_weight / 1000 * cane_rate, 2) as amount, deduction_reason,
-		case docstatus when 0 then 'Draft' when 1 then 'Submitted' else 'Cancelled' end as status
-		from `tabWeighment Slip` where {condition} order by slip_date, serial_no, name""",
+		{name_of("cutting_contractor")} as cutting_contractor_name,
+		gross_weight, tare_weight, cane_weight, mat_weight, other_deduction_percent, other_deduction, net_cane_weight,
+		round(net_cane_weight / 1000, 3) as net_ton
+		from `tabWeighment Slip` where {condition} order by slip_date, slip_time, name""",
 		values,
 		as_dict=True,
 	)
 	if data:
 		total = {"name": _("Total"), "farmer_name": _("{0} trips").format(len(data))}
-		for k in ("gross_weight", "tare_weight", "cane_weight", "mat_weight", "other_deduction", "net_cane_weight", "amount"):
-			total[k] = flt(sum(flt(d.get(k)) for d in data), 2) if k == "amount" else int(sum(flt(d.get(k)) for d in data))
+		for k in ("gross_weight", "tare_weight", "cane_weight", "mat_weight", "other_deduction", "net_cane_weight"):
+			total[k] = int(sum(flt(d.get(k)) for d in data))
+		total["net_ton"] = flt(sum(flt(d.get("net_ton")) for d in data), 3)
 		data.append(total)
 	return columns, data
 
@@ -113,6 +110,9 @@ def grouped(group, condition, values):
 		col["fieldtype"] = ftype
 	# grouped by id but shown, charted and exported by name (the id when the name is missing)
 	shown = f"ifnull({name_of(field)}, `{field}`)" if by_name else f"`{field}`"
+	field_sql = f"`{field}`"
+	if group == "Date":  # by the day the shift began, as the other reports do
+		shown = field_sql = shift_day("`tabWeighment Slip`")
 	columns = [
 		col,
 		{"label": _("Trips"), "fieldname": "trips", "fieldtype": "Int", "width": 70},
@@ -128,7 +128,7 @@ def grouped(group, condition, values):
 		cast(sum(mat_weight + other_deduction) as signed) as deductions, cast(sum(net_cane_weight) as signed) as net,
 		round(sum(net_cane_weight) / 1000, 3) as net_ton,
 		round(sum(net_cane_weight / 1000 * cane_rate), 2) as amount
-		from `tabWeighment Slip` where {condition}{extra} group by `{field}` order by `{field}`""",
+		from `tabWeighment Slip` where {condition}{extra} group by {field_sql} order by {field_sql}""",
 		values,
 		as_dict=True,
 	)

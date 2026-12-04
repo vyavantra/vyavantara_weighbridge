@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import cstr, flt
 
 from vyavantra_weighbridge.billing import SlipBill, same_doc
+from vyavantra_weighbridge.report_utils import slip_day
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import (
 	get_rate_master_rates,
 	round_kg,
@@ -105,7 +106,7 @@ class FarmerBill(SlipBill):
 			return
 		slip = frappe.db.get_value(
 			"Weighment Slip", row.slip,
-			["slip_date", "delivery_type", "vehicle_no", "village", "route", "cane_weight", "mat_weight",
+			["slip_date", "slip_time", "shift", "delivery_type", "vehicle_no", "village", "route", "cane_weight", "mat_weight",
 			 "net_after_binding", "other_deduction_percent", "other_deduction", "net_cane_weight"],
 			as_dict=True,
 		)
@@ -124,7 +125,7 @@ class FarmerBill(SlipBill):
 		row.other_deduction = slip.other_deduction
 		row.net_weight = slip.net_cane_weight
 		# Use each slip's effective date and delivery type, not the bill date.
-		rates = get_rate_master_rates(slip.slip_date, slip.delivery_type)
+		rates = get_rate_master_rates(slip_day(slip.slip_date, slip.slip_time, slip.shift), slip.delivery_type)
 		if not rates:
 			frappe.throw(_("No Cane Rate Master for {0} on {1}").format(slip.delivery_type, slip.slip_date))
 		row.rate = rates["cane_rate"]

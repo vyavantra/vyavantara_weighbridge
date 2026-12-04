@@ -15,6 +15,7 @@
   "slip_time",
   "column_break_bspl",
   "shift",
+  "shift_day",
   "member_information_section",
   "farmer",
   "column_break_dikl",
@@ -91,6 +92,7 @@
   },
   {
    "default": "Today",
+   "read_only": 1,
    "fieldname": "slip_date",
    "fieldtype": "Date",
    "in_list_view": 1,
@@ -112,6 +114,7 @@
   },
   {
    "default": "Now",
+   "read_only": 1,
    "fieldname": "slip_time",
    "fieldtype": "Time",
    "label": "Slip Time",
@@ -128,6 +131,16 @@
    "label": "Shift",
    "options": "Weighbridge Shift",
    "read_only": 1
+  },
+  {
+   "fieldname": "shift_day",
+   "fieldtype": "Date",
+   "label": "Shift Day",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1,
+   "description": "The day the slip's shift began (a night slip after midnight belongs to the day before). Set when the slip is submitted."
   },
   {
    "fieldname": "member_information_section",
@@ -191,7 +204,7 @@
    "fieldname": "cane_type",
    "fieldtype": "Select",
    "label": "Cane Type",
-   "options": "\n\u0906\u0921\u0938\u093e\u0932\u0940\n\u092a\u0942\u0930\u094d\u0935\u0939\u0902\u0917\u093e\u092e\u0940\n\u0938\u0941\u0930\u0942\n\u0916\u094b\u0921\u0935\u093e"
+   "options": "\nआडसाली\nपूर्वहंगामी\nसुरू\nखोडवा"
   },
   {
    "fieldname": "cb_18",
@@ -205,7 +218,7 @@
    "options": "Cane Variety"
   },
   {
-   "default": "\u0915\u093e\u0930\u094d\u092f\u0915\u094d\u0937\u0947\u0924\u094d\u0930\u093e\u0924\u0940\u0932",
+   "default": "कार्यक्षेत्रातील",
    "fieldname": "delivery_type",
    "fieldtype": "Link",
    "label": "Delivery Type",
@@ -235,10 +248,11 @@
    "fieldtype": "Column Break"
   },
   {
+   "mandatory_depends_on": "eval:!doc.trolley_type_2",
    "fieldname": "trolley_type",
    "fieldtype": "Select",
    "label": "Trolley Type 1",
-   "options": "\n\u0935\u0930\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092e\u0927\u0932\u0940 \u0935\u093e\u092f\u0930\n\u0916\u093e\u0932\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092a\u0942\u0930\u094d\u0923"
+   "options": "\nवरची वायर\nमधली वायर\nखालची वायर\nपूर्ण"
   },
   {
    "fieldname": "cutting_contractor",
@@ -499,10 +513,11 @@
    "options": "Trailer 2"
   },
   {
+   "mandatory_depends_on": "eval:!doc.trolley_type",
    "fieldname": "trolley_type_2",
    "fieldtype": "Select",
    "label": "Trolley Type 2",
-   "options": "\n\u0935\u0930\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092e\u0927\u0932\u0940 \u0935\u093e\u092f\u0930\n\u0916\u093e\u0932\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092a\u0942\u0930\u094d\u0923"
+   "options": "\nवरची वायर\nमधली वायर\nखालची वायर\nपूर्ण"
   },
   {
    "fieldname": "column_break_bspl",
@@ -540,7 +555,7 @@
   {
    "fieldname": "gat_no",
    "fieldtype": "Data",
-   "label": "\u0917\u091f \u0928\u0902\u092c\u0930"
+   "label": "गट नंबर"
   }
  ],
  "hide_toolbar": 1,

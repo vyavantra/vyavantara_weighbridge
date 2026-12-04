@@ -264,7 +264,6 @@ def add_village_routes(payload):
 	return report
 
 
-BILL_DOCTYPES = ("Farmer Bill", "Tractor Contractor Bill", "Todani Contractor Bill", "Agent Bill")
 
 # every doctype the workspace dashboard links to, so the page can hide what this user may not open
 WORKSPACE_DOCTYPES = (
@@ -281,7 +280,10 @@ def workspace_stats():
 	Read-only. Each doctype is skipped when the user cannot read it, so a Slip Boy sees the
 	slip numbers and simply no bill count, rather than a permission error on the whole page.
 	"""
-	from frappe.utils import add_days, get_first_day, getdate, today
+	from frappe.utils import add_days, get_first_day, getdate, nowtime, today
+
+	from vyavantra_weighbridge.report_utils import slip_day
+	from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import get_shift_for_time
 
 	day = today()
 	# the page hides every card and link this user cannot read, so a weighbridge operator
@@ -290,16 +292,27 @@ def workspace_stats():
 	stats = {"date": day, "can_read": can_read, "can_read_slips": can_read["Weighment Slip"]}
 
 	if stats["can_read_slips"]:
-		row = frappe.db.sql(
-			"""select count(name) n, coalesce(sum(net_cane_weight), 0) kg
-			from `tabWeighment Slip` where docstatus = 1 and slip_date = %s""", (day,))[0]
-		stats["today_slips"], stats["today_kg"] = int(row[0]), float(row[1])
+		# every figure counts a slip on the day its shift began (Weighment Slip.shift_day), as the reports do, so
+		# the 4 AM slips of the night shift are in yesterday's figures. The tiles open the Weighment Slip list on
+		# the same filters, so the list shows exactly the slips that were counted.
+		def total(**filters):
+			row = frappe.get_all(
+				"Weighment Slip", filters={"docstatus": 1, **filters}, fields=["count(name) as n", "sum(net_cane_weight) as kg"]
+			)[0]
+			return int(row.n or 0), float(row.kg or 0)
 
-		row = frappe.db.sql(
-			"""select count(name) n, coalesce(sum(net_cane_weight), 0) kg
-			from `tabWeighment Slip` where docstatus = 1 and slip_date between %s and %s""",
-			(get_first_day(day), day))[0]
-		stats["month_slips"], stats["month_kg"] = int(row[0]), float(row[1])
+		first = get_first_day(day)
+		stats["today_slips"], stats["today_kg"] = total(shift_day=day)
+		stats["month_slips"], stats["month_kg"] = total(shift_day=["between", [first, day]])
+		stats["month_from"] = str(first)
+
+		# the shift running now, and the day it began
+		now_shift = get_shift_for_time(nowtime())
+		stats["shift"] = now_shift
+		if now_shift:
+			shift_day = str(slip_day(day, nowtime(), now_shift))
+			stats["shift_day"] = shift_day
+			stats["shift_slips"], stats["shift_kg"] = total(shift=now_shift, shift_day=shift_day)
 
 		stats["open_drafts"] = frappe.db.count("Weighment Slip", {"docstatus": 0})
 
@@ -308,22 +321,13 @@ def workspace_stats():
 		# while add_days returns datetimes, and those two never compare equal.
 		start = getdate(add_days(day, -6))
 		by_day = {str(getdate(d)): float(kg or 0) for d, kg in frappe.db.sql(
-			"""select slip_date, coalesce(sum(net_cane_weight), 0)
-			from `tabWeighment Slip` where docstatus = 1 and slip_date between %s and %s
-			group by slip_date""", (start, day))}
+			"""select shift_day, coalesce(sum(net_cane_weight), 0)
+			from `tabWeighment Slip` where docstatus = 1 and shift_day between %s and %s
+			group by shift_day""", (start, day))}
 		trend = []
 		for i in range(7):
 			key = str(getdate(add_days(start, i)))
 			trend.append({"date": key, "kg": by_day.get(key, 0.0)})
 		stats["trend"] = trend
-
-	pending = 0
-	counted = []
-	for dt in BILL_DOCTYPES:
-		if can_read[dt]:
-			pending += frappe.db.count(dt, {"docstatus": 0})
-			counted.append(dt)
-	stats["pending_bills"] = pending
-	stats["bill_doctypes"] = counted
 
 	return stats

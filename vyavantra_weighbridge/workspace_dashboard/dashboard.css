@@ -1,207 +1,324 @@
+/* Vyavantra Weighbridge dashboard: banner, four figure tiles, quick actions, report and master cards.
+   The figure tiles open the Weighment Slip list on the filters they were counted with (dashboard.js). */
 :host, .vwb {
 	display: block;
 	width: 100%;
 	font-family: var(--font-stack, "Inter", -apple-system, BlinkMacSystemFont, sans-serif);
 	color: #14213d;
-	--line: #e7ebf0;
+	--line: #e6ebf1;
 	--muted: #5b6775;
 	--g: #16a34a;
 	--b: #3b6fe0;
 	--p: #8a5bd6;
-	--o: #e8923b;
+	--o: #e8730e;
 	--t: #159e8a;
+	background: linear-gradient(180deg, #f6fbf3 0, #ffffff 260px);
+	border-radius: 14px;
+	padding: 4px 2px 6px;
 }
 
-/* ───────── header ───────── */
+/* ───────── banner row: the animated banner, and the New button beside it ───────── */
 .vwb-top {
 	display: flex;
-	align-items: flex-end;
-	justify-content: space-between;
+	align-items: center;
 	gap: 16px;
-	flex-wrap: wrap;
-	padding-bottom: 14px;
-	border-bottom: 1px solid var(--line);
-	margin-bottom: 18px;
-}
-.vwb-top h1 {
-	margin: 0;
-	font-size: 22px;
-	font-weight: 750;
-	letter-spacing: -0.02em;
-	line-height: 1.15;
-}
-.vwb-date {
-	margin: 3px 0 0;
-	font-size: 13px;
-	font-weight: 500;
-	color: var(--muted);
+	margin-bottom: 14px;
 }
 .vwb-new {
+	flex: none;
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 	background: var(--g);
 	color: #fff;
 	border: none;
-	border-radius: 8px;
-	padding: 9px 15px;
-	font-size: 13px;
-	font-weight: 600;
+	border-radius: 10px;
+	padding: 11px 18px;
+	font-size: 14px;
+	font-weight: 700;
 	cursor: pointer;
-	box-shadow: 0 1px 2px rgba(22, 163, 74, 0.3);
-	transition: background 0.12s ease;
+	box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
+	transition: background 0.12s ease, transform 0.12s ease;
 }
-.vwb-new:hover { background: #128a3e; }
-.vwb-new svg { width: 15px; height: 15px; }
+.vwb-new:hover { background: #128a3e; transform: translateY(-1px); }
+.vwb-new svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .vwb-top { justify-content: flex-end; } }
 
-/* ───────── stat tiles ───────── */
+/* ───────── figure tiles ───────── */
 .vwb-stats {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
-	gap: 12px;
+	gap: 14px;
 	margin-bottom: 18px;
 }
-@media (max-width: 900px) { .vwb-stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1000px) { .vwb-stats { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px) { .vwb-stats { grid-template-columns: 1fr; } }
 
 .vwb-stat {
 	position: relative;
 	display: flex;
-	flex-direction: column;
-	gap: 1px;
-	background: #fff;
-	border: 1px solid var(--line);
-	border-radius: 11px;
-	padding: 13px 15px 14px;
+	align-items: center;
+	gap: 14px;
+	min-height: 96px;
+	padding: 14px 18px;
+	border-radius: 16px;
+	border: 1.5px solid color-mix(in srgb, var(--accent) 22%, #fff);
+	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, #fff) 0%, #fff 75%);
+	box-shadow: 0 2px 8px rgba(20, 33, 61, 0.05);
 	cursor: pointer;
 	overflow: hidden;
-	transition: border-color 0.12s ease, box-shadow 0.12s ease;
+	transition: box-shadow 0.15s ease, background-color 0.18s ease, transform 0.15s ease;
 }
-.vwb-stat::before {
-	content: "";
-	position: absolute;
-	left: 0; top: 0; bottom: 0;
-	width: 3px;
-	background: var(--accent);
-}
-.vwb-stat:hover {
-	border-color: #cfd8e3;
-	box-shadow: 0 2px 10px rgba(20, 33, 61, 0.07);
+.vwb-stat:hover,
+.vwb-stat:focus-visible {
+	background: color-mix(in srgb, var(--accent) 14%, #fff);
+	box-shadow: 0 6px 16px rgba(20, 33, 61, 0.1);
+	transform: translateY(-1px);
 }
 .vwb-s-green  { --accent: var(--g); }
 .vwb-s-blue   { --accent: var(--b); }
 .vwb-s-orange { --accent: var(--o); }
 .vwb-s-purple { --accent: var(--p); }
 
-.vwb-stat-k {
-	font-size: 11px;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: #5b6775;              /* 6.1:1 on white */
-}
-.vwb-stat-v {
-	font-size: 27px;
-	font-weight: 750;
-	line-height: 1.15;
-	letter-spacing: -0.02em;
-	font-variant-numeric: tabular-nums;
+.vwb-sicon {
+	flex: none;
+	width: 52px; height: 52px;
+	border-radius: 50%;
+	display: flex; align-items: center; justify-content: center;
+	background: color-mix(in srgb, var(--accent) 16%, #fff);
 	color: var(--accent);
 }
-.vwb-stat-v.is-zero { color: #97a2b0; }
+.vwb-sicon svg { width: 27px; height: 27px; }
+.vwb-stext { display: flex; flex-direction: column; min-width: 0; }
+.vwb-stat-k {
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: #4f5d6b;
+}
+.vwb-stat-v {
+	font-size: 29px;
+	font-weight: 800;
+	line-height: 1.15;
+	letter-spacing: -0.01em;
+	font-variant-numeric: tabular-nums;
+	color: #14213d;
+}
+.vwb-stat-v.is-zero { color: #8f9bab; }
 .vwb-stat-s {
 	font-size: 12px;
-	font-weight: 500;
-	color: #5b6775;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	font-weight: 600;
+	color: var(--accent);
 }
-.vwb-spark {
-	width: 100%;
-	height: 24px;
-	margin-top: 7px;
-	display: block;
+.vwb-bars, .vwb-spark { flex: 1 1 0; min-width: 60px; max-width: 120px; height: 38px; margin-left: auto; display: block; }
+/* the tile itself is the container: narrow tiles drop the little chart and shrink, whatever the screen */
+.vwb-stat { container-type: inline-size; }
+.vwb-stat-k, .vwb-stat-v { white-space: nowrap; }
+@container (max-width: 380px) { .vwb-bars, .vwb-spark { display: none; } }
+@container (max-width: 300px) {
+	.vwb-stat { gap: 10px; }
+	.vwb-sicon { width: 40px; height: 40px; }
+	.vwb-sicon svg { width: 22px; height: 22px; }
+	.vwb-stat-k { font-size: 11px; letter-spacing: 0.02em; }
+	.vwb-stat-v { font-size: 24px; }
+	.vwb-stat.is-pending .vwb-stat-v { font-size: 36px; }
+	.vwb-alert { width: 26px; height: 26px; font-size: 16px; }
 }
 
-/* ───────── module cards ───────── */
+/* Unload Pending: the count is the figure to act on, so it is large and orange, with an alert mark */
+.vwb-alert {
+	flex: none;
+	margin-left: auto;
+	width: 34px; height: 34px;
+	border-radius: 50%;
+	display: none;
+	align-items: center; justify-content: center;
+	background: var(--o);
+	color: #fff;
+	font-size: 20px;
+	font-weight: 900;
+	box-shadow: 0 2px 6px rgba(232, 115, 14, 0.45);
+}
+.vwb-stat.is-pending .vwb-alert { display: flex; }
+.vwb-stat.is-pending .vwb-stat-v { font-size: 44px; font-weight: 900; line-height: 1; color: #e8590c; text-shadow: 0 2px 0 rgba(232, 89, 12, 0.16); }
+.vwb-stat.is-pending .vwb-stat-s { font-weight: 800; color: #b34700; }
+
+/* a dotted line runs round the edge of every tile (the "snake" of the Net Weight panel of the Weighment Slip): faint
+   and slow on the three figure tiles, strong and fast on Unload Pending while slips are waiting. Switched off for
+   anyone whose system asks for less motion. */
+.vwb-stat::after {
+	content: "";
+	position: absolute;
+	inset: 4px;
+	border-radius: 12px;
+	pointer-events: none;
+	opacity: 0.35;
+	background-image: repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 11px),
+		repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 11px),
+		repeating-linear-gradient(0deg, var(--accent) 0 3px, transparent 3px 11px),
+		repeating-linear-gradient(0deg, var(--accent) 0 3px, transparent 3px 11px);
+	background-size: 100% 1.5px, 100% 1.5px, 1.5px 100%, 1.5px 100%;
+	background-position: 0 0, 0 100%, 0 0, 100% 0;
+	background-repeat: no-repeat;
+	animation: vwb-pending-snake 3.2s linear infinite;
+}
+.vwb-stat.is-pending::after {
+	opacity: 1;
+	background-image: repeating-linear-gradient(90deg, #f08c00 0 4px, transparent 4px 11px),
+		repeating-linear-gradient(90deg, #f08c00 0 4px, transparent 4px 11px),
+		repeating-linear-gradient(0deg, #f08c00 0 4px, transparent 4px 11px),
+		repeating-linear-gradient(0deg, #f08c00 0 4px, transparent 4px 11px);
+	background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%;
+	animation-duration: 0.9s;
+}
+@keyframes vwb-pending-snake {
+	to { background-position: 11px 0, -11px 100%, 0 -11px, 100% 11px; }
+}
+
+/* ───────── quick actions ───────── */
+.vwb-quick { margin-bottom: 18px; }
+.vwb-qhead {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	margin: 0 2px 10px;
+	font-size: 18px;
+	font-weight: 800;
+	color: #14213d;
+}
+.vwb-qhead svg { width: 20px; height: 20px; color: var(--g); }
+.vwb-qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 760px) { .vwb-qgrid { grid-template-columns: 1fr; } }
+.vwb-qa {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 13px 20px;
+	border-radius: 16px;
+	border: 1.5px solid color-mix(in srgb, var(--accent) 22%, #fff);
+	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, #fff) 0%, #fff 80%);
+	box-shadow: 0 2px 8px rgba(20, 33, 61, 0.05);
+	cursor: pointer;
+	transition: box-shadow 0.15s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+.vwb-qa:hover,
+.vwb-qa:focus-visible {
+	background: color-mix(in srgb, var(--accent) 15%, #fff);
+	box-shadow: 0 6px 16px rgba(20, 33, 61, 0.1);
+	transform: translateY(-1px);
+}
+.vwb-qicon {
+	flex: none;
+	width: 54px; height: 54px;
+	border-radius: 50%;
+	display: flex; align-items: center; justify-content: center;
+	background: color-mix(in srgb, var(--accent) 18%, #fff);
+	color: var(--accent);
+}
+.vwb-qicon svg { width: 28px; height: 28px; }
+.vwb-qlabel { flex: 1 1 auto; font-size: 17px; font-weight: 800; color: #14213d; }
+.vwb-qarrow {
+	flex: none;
+	width: 9px; height: 9px;
+	border-top: 2.5px solid var(--accent);
+	border-right: 2.5px solid var(--accent);
+	transform: rotate(45deg);
+	transition: transform 0.12s ease;
+}
+.vwb-qa:hover .vwb-qarrow { transform: rotate(45deg) translate(2px, -2px); }
+
+/* ───────── report and master cards ───────── */
 .vwb-grid {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 12px;
-	align-items: start;      /* cards size to their own content - no stretched empty space */
+	grid-template-columns: repeat(12, 1fr);
+	gap: 16px;
+	align-items: start;
 }
-@media (max-width: 760px) { .vwb-grid { grid-template-columns: 1fr; } }
+.vwb-card { grid-column: span 4; }
+.vwb-card.vwb-w5 { grid-column: span 5; }
+.vwb-card.vwb-w7 { grid-column: span 7; }
+@media (max-width: 1000px) {
+	.vwb-grid { grid-template-columns: 1fr 1fr; }
+	.vwb-card, .vwb-card.vwb-w5 { grid-column: span 1; }
+	.vwb-card.vwb-w7 { grid-column: span 2; }
+}
+@media (max-width: 700px) {
+	.vwb-grid { grid-template-columns: 1fr; }
+	.vwb-card, .vwb-card.vwb-w5, .vwb-card.vwb-w7 { grid-column: span 1; }
+}
 
 .vwb-card {
 	background: #fff;
-	border: 1px solid var(--line);
-	border-radius: 11px;
-	padding: 6px 14px 8px;
-	border-left: 3px solid var(--accent);
+	border: 1.5px solid color-mix(in srgb, var(--accent) 16%, #fff);
+	border-radius: 16px;
+	padding: 6px 16px 10px;
+	box-shadow: 0 2px 8px rgba(20, 33, 61, 0.05);
+	background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, #fff) 0, #fff 70px);
 }
 .vwb-green  { --accent: var(--g); --tint: #e4f6ea; }
 .vwb-blue   { --accent: var(--b); --tint: #e7eefc; }
 .vwb-purple { --accent: var(--p); --tint: #efe7fa; }
-.vwb-orange { --accent: var(--o); --tint: #fdf0e1; }
+.vwb-orange { --accent: var(--o); --tint: #fdeedd; }
 .vwb-teal   { --accent: var(--t); --tint: #e2f6f3; }
 
-.vwb-head {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	padding: 9px 0 7px;
-}
+.vwb-head { display: flex; align-items: center; gap: 12px; padding: 10px 0 8px; }
 .vwb-icon {
-	width: 30px; height: 30px;
-	border-radius: 8px;
+	flex: none;
+	width: 42px; height: 42px;
+	border-radius: 50%;
 	display: flex; align-items: center; justify-content: center;
-	flex-shrink: 0;
-	background: var(--tint);
+	background: color-mix(in srgb, var(--accent) 16%, #fff);
 	color: var(--accent);
 }
-.vwb-icon svg { width: 16px; height: 16px; }
-.vwb-title {
-	font-size: 15px;
-	font-weight: 750;
-	letter-spacing: -0.005em;
-	color: #14213d;
-}
+.vwb-icon svg { width: 22px; height: 22px; }
+.vwb-title { font-size: 18px; font-weight: 800; letter-spacing: -0.005em; color: #14213d; }
+
+.vwb-links.vwb-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+@media (max-width: 560px) { .vwb-links.vwb-two { grid-template-columns: 1fr; } }
 
 .vwb-link {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 10px;
+	gap: 11px;
 	width: 100%;
 	background: none;
 	border: none;
 	border-top: 1px solid #eef1f5;
-	border-radius: 7px;
-	padding: 11px 10px 11px 37px;
-	min-height: 44px;                 /* comfortable tap target on a phone */
-	font-size: 14px;
+	border-radius: 8px;
+	padding: 9px 8px;
+	min-height: 46px;                 /* comfortable tap target on a phone */
+	font-size: 14.5px;
 	font-weight: 600;
-	color: #1f2a3a;                   /* 12.6:1 on white */
+	color: #1f2a3a;
 	text-align: left;
 	cursor: pointer;
 	transition: background 0.1s ease, color 0.1s ease;
 }
-.vwb-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vwb-link .vwb-lic {
+	flex: none;
+	width: 30px; height: 30px;
+	border-radius: 50%;
+	display: flex; align-items: center; justify-content: center;
+	background: color-mix(in srgb, var(--accent) 14%, #fff);
+	color: var(--accent);
+}
+.vwb-link .vwb-lic svg { width: 16px; height: 16px; }
+.vwb-link span:not(.vwb-lic) { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vwb-link i {
 	flex: none;
-	width: 6px; height: 6px;
+	width: 7px; height: 7px;
 	border-top: 2px solid currentColor;
 	border-right: 2px solid currentColor;
 	transform: rotate(45deg);
-	opacity: 0.3;                     /* always faintly there, so the row reads as clickable */
+	opacity: 0.35;
 	transition: opacity 0.1s ease, transform 0.1s ease;
 }
 .vwb-link:hover { background: var(--tint); color: var(--accent); }
-.vwb-link:hover i { opacity: 0.85; transform: rotate(45deg) translateX(2px); }
-.vwb-link:active { background: var(--tint); }
+.vwb-link:hover i { opacity: 0.9; transform: rotate(45deg) translate(2px, -2px); }
 .vwb-link:focus-visible,
 .vwb-stat:focus-visible,
+.vwb-qa:focus-visible,
 .vwb-new:focus-visible {
 	outline: 2px solid var(--accent, #16a34a);
 	outline-offset: 2px;
@@ -212,4 +329,75 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.vwb * { transition: none !important; }
+	.vwb-stat::after { animation: none; }
+}
+
+/* ───────── header banner: sugarcane farm -> farmer -> tractor -> Rajdatt Agro factory -> jaggery & powder ─────────
+   One 10-second journey that loops: the tractor leaves the farm with its trolley, reaches the mill, the cane is
+   crushed, the juice boils in the pan, and jaggery blocks and powder come out. SVG and CSS only. */
+.vwb-scene { flex: 1 1 0; min-width: 0; }
+.vwb-scene svg { display: block; width: 100%; height: auto; }
+@media (max-width: 760px) { .vwb-scene { display: none; } }
+
+.vwb-scene .s-sun { animation: vwb-spin 40s linear infinite; }
+.vwb-scene .s-cloud { animation: vwb-cloud linear infinite; }
+.vwb-scene .s-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: vwb-sway 2.6s ease-in-out infinite; }
+.vwb-scene .s-arm { transform-box: fill-box; transform-origin: 0 0; animation: vwb-chop 1.1s ease-in-out infinite; }
+.vwb-scene .s-road { animation: vwb-dash 1s linear infinite; }
+.vwb-scene .s-tractor { animation: vwb-drive 10s linear infinite; }
+.vwb-scene .s-wheel { animation: vwb-spin 1s linear infinite; }
+.vwb-scene .s-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: vwb-puff 1s ease-out infinite; }
+.vwb-scene .s-belt { animation: vwb-belt 0.8s linear infinite; }
+.vwb-scene .s-roll { animation: vwb-spin 2.2s linear infinite; }
+.vwb-scene .s-roll.s-rev { animation-direction: reverse; }
+.vwb-scene .s-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: vwb-steam 3s ease-out infinite; }
+.vwb-scene .s-win { animation: vwb-win 2.4s ease-in-out infinite; }
+.vwb-scene .s-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: vwb-fire 0.5s ease-in-out infinite alternate; }
+.vwb-scene .s-bubble { animation: vwb-bubble 1.2s ease-in-out infinite; }
+.vwb-scene .s-vapor { opacity: 0; animation: vwb-vapor 2.4s ease-out infinite; }
+.vwb-scene .s-product { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: vwb-product 10s ease-out infinite; }
+.vwb-scene .s-spark { transform-box: fill-box; transform-origin: center; animation: vwb-spark 1.4s ease-in-out infinite; }
+.vwb-scene .s-flow { animation: vwb-dash 1.2s linear infinite; }
+.vwb-scene .s-dot { filter: drop-shadow(0 0 4px rgba(240, 140, 0, 0.9)); animation: vwb-travel 10s linear infinite; }
+.vwb-scene .s-node { transform-box: fill-box; transform-origin: center; animation: vwb-node 10s ease-in-out infinite; }
+.vwb-scene .s-title { font-size: 30px; font-weight: 800; fill: #14532d; letter-spacing: 0.01em; }
+.vwb-scene .s-tag { font-size: 15px; font-weight: 700; font-style: italic; fill: #1b6b3a; }
+.vwb-scene .s-sign { font-size: 11.5px; font-weight: 800; fill: #fff; letter-spacing: 0.08em; }
+.vwb-scene .s-sack { font-size: 7.5px; font-weight: 800; fill: #5d4b1e; }
+.vwb-scene .s-wheel, .vwb-scene .s-roll, .vwb-scene .s-sun { transform-box: view-box; }
+
+@keyframes vwb-spin { to { transform: rotate(360deg); } }
+@keyframes vwb-cloud { from { transform: translateX(-80px); } to { transform: translateX(1340px); } }
+@keyframes vwb-sway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+@keyframes vwb-chop { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(18deg); } }
+@keyframes vwb-dash { to { stroke-dashoffset: -26; } }
+@keyframes vwb-belt { to { stroke-dashoffset: -15; } }
+@keyframes vwb-drive {
+	0% { transform: translateX(340px); opacity: 0; }
+	5% { opacity: 1; }
+	64% { transform: translateX(672px); opacity: 1; }
+	72% { transform: translateX(672px); opacity: 0; }
+	100% { transform: translateX(672px); opacity: 0; }
+}
+@keyframes vwb-puff { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 25% { opacity: 0.8; } 100% { transform: translate(-8px, -16px) scale(1.5); opacity: 0; } }
+@keyframes vwb-steam { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translate(16px, -30px) scale(2); opacity: 0; } }
+@keyframes vwb-win { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes vwb-fire { from { transform: scaleY(0.8); } to { transform: scaleY(1.15); } }
+@keyframes vwb-bubble { 0%, 100% { transform: translateY(0) scale(1); opacity: 1; } 50% { transform: translateY(-2px) scale(1.4); opacity: 0.6; } }
+@keyframes vwb-vapor { 0% { transform: translateY(8px); opacity: 0; } 30% { opacity: 0.8; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes vwb-product {
+	0%, 66% { transform: scale(0.3); opacity: 0; }
+	80% { transform: scale(1.06); opacity: 1; }
+	86% { transform: scale(1); opacity: 1; }
+	97% { opacity: 1; }
+	100% { transform: scale(1); opacity: 0; }
+}
+@keyframes vwb-spark { 0%, 100% { transform: scale(0.4) rotate(0deg); opacity: 0.4; } 50% { transform: scale(1.1) rotate(25deg); opacity: 1; } }
+@keyframes vwb-travel { from { transform: translateX(0); } to { transform: translateX(1057px); } }
+@keyframes vwb-node { 0%, 14%, 100% { transform: scale(1); filter: none; } 4% { transform: scale(1.7); filter: drop-shadow(0 0 4px rgba(47, 158, 88, 0.9)); } }
+
+@media (prefers-reduced-motion: reduce) {
+	.vwb-scene * { animation: none !important; }
+	.vwb-scene .s-tractor { transform: translateX(300px); }
+	.vwb-scene .s-product { opacity: 1; }
 }
