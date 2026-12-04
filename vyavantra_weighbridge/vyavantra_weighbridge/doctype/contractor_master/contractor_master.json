@@ -21,6 +21,8 @@
   "column_break_lkhe",
   "disabled",
   "supplier",
+  "sb_group",
+  "groups",
   "sb_tractors",
   "tractors",
   "sb_advance_deposit",
@@ -103,6 +105,18 @@
    "fieldtype": "Small Text",
    "label": "Address",
    "read_only": 1
+  },
+  {
+   "fieldname": "sb_group",
+   "fieldtype": "Section Break",
+   "label": "Contractor Group"
+  },
+  {
+   "description": "Optional. Slips from each From Date onwards are billed at that group's rate (Cane Rate Master). Add a new row when the contractor moves to another group; earlier slips keep the old one.",
+   "fieldname": "groups",
+   "fieldtype": "Table",
+   "label": "Group History",
+   "options": "Contractor Group Member"
   },
   {
    "fieldname": "sb_tractors",

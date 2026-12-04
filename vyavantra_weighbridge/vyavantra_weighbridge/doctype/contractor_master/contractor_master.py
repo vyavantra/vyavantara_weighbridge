@@ -14,6 +14,7 @@ class ContractorMaster(Document):
 		self.contractor_no = self.name
 		self.check_tractor_given()
 		self.check_duplicate_tractors()
+		self.check_group_history()
 		self.check_tractors_of_others()
 		self.build_address()
 
@@ -31,6 +32,13 @@ class ContractorMaster(Document):
 			if row.tractor_number in seen:
 				frappe.throw(_("Row {0}: Tractor Number {1} is entered twice").format(row.idx, row.tractor_number))
 			seen.add(row.tractor_number)
+
+	def check_group_history(self):
+		seen = set()
+		for row in self.groups:
+			if row.from_date in seen:
+				frappe.throw(_("Row {0}: a group already starts on {1}").format(row.idx, frappe.format(row.from_date, {"fieldtype": "Date"})))
+			seen.add(row.from_date)
 
 	def check_tractors_of_others(self):
 		"""A tractor belongs to one contractor. Names may repeat - two men can share one - so the tractor is

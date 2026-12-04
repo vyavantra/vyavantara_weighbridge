@@ -15,6 +15,7 @@ class CaneRateMaster(Document):
 			frappe.throw(_("Binding Deduction % must be between 0 and 100"))
 		self.keep_diesel_rate_history()
 		self.validate_rate_periods()
+		self.validate_group_rates()
 
 	def validate_rate_periods(self):
 		"""Each Delivery Type may carry as many rate rows as the season needs, one per period.
@@ -45,6 +46,23 @@ class CaneRateMaster(Document):
 				frappe.throw(_("Row {0}: Cane Rate must be greater than zero").format(row.idx))
 			if flt(row.todani_rate) < 0 or flt(row.farak_rate) < 0:
 				frappe.throw(_("Row {0}: rates cannot be negative").format(row.idx))
+
+	def validate_group_rates(self):
+		"""One per-ton rate per Contractor Group and period; a group may not start twice on the same day."""
+		starts = {}
+		for row in self.group_rates:
+			start = getdate(row.from_date)
+			if start < getdate(self.effective_from) or (self.effective_to and start > getdate(self.effective_to)):
+				frappe.throw(_("Group Rates row {0}: From Date is outside this master's Effective From / To, so the rate would never apply").format(row.idx))
+			if row.to_date and getdate(row.to_date) < start:
+				frappe.throw(_("Group Rates row {0}: To Date cannot be before From Date").format(row.idx))
+			if flt(row.rate) <= 0:
+				frappe.throw(_("Group Rates row {0}: Rate must be greater than zero").format(row.idx))
+			key = (row.contractor_group, start)
+			if key in starts:
+				frappe.throw(_("Group Rates row {0}: {1} already starts on {2} in row {3}").format(
+					row.idx, row.contractor_group, frappe.format(start, {"fieldtype": "Date"}), starts[key]))
+			starts[key] = row.idx
 
 	def keep_diesel_rate_history(self):
 		"""A changed Diesel Rate takes effect from its date; the rate it replaces stays on record for earlier diesel."""

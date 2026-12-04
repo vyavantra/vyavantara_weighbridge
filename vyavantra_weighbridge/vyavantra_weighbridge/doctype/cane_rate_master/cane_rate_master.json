@@ -14,6 +14,8 @@
   "disabled",
   "sb_rates",
   "rates",
+  "sb_group_rates",
+  "group_rates",
   "sb_diesel_history",
   "diesel_rate_history",
   "naming_series"
@@ -82,6 +84,18 @@
    "options": "Cane Rate Delivery Type",
    "reqd": 1,
    "description": "One row per Delivery Type. A slip dated between Effective From and Effective To takes the Cane, Todani and Farak rate of the row matching its Delivery Type."
+  },
+  {
+   "description": "For contractors that belong to a Contractor Group: one per-ton rate for the whole group, per period. It replaces the Todani Rate in their bills.",
+   "fieldname": "sb_group_rates",
+   "fieldtype": "Section Break",
+   "label": "Contractor Group Rates"
+  },
+  {
+   "fieldname": "group_rates",
+   "fieldtype": "Table",
+   "label": "Group Rates",
+   "options": "Cane Rate Group Rate"
   },
   {
    "fieldname": "sb_diesel_history",

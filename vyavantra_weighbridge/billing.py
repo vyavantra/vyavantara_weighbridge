@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr, flt
+from frappe.utils import cstr, flt, formatdate, getdate
 
 from vyavantra_weighbridge.report_utils import shift_day_between
 
@@ -22,6 +22,59 @@ def same_doc(a, b):
 	them. Comparing as text keeps the two sides on the same footing.
 	"""
 	return bool(a) and bool(b) and cstr(a) == cstr(b)
+
+
+def contractor_group_on(contractor, day):
+	"""The Contractor Group `contractor` belonged to on `day`, or None.
+
+	The group history on the Contractor Master is a list of "from this date, this group" rows; the
+	latest one that has started wins. A row with no group takes the contractor out of every group.
+	"""
+	if not (contractor and day):
+		return None
+	row = frappe.db.sql(
+		"""select contractor_group from `tabContractor Group Member`
+		where parenttype = 'Contractor Master' and parent = %s and from_date <= %s
+		order by from_date desc, idx desc limit 1""",
+		(cstr(contractor), getdate(day)),
+	)
+	return (row[0][0] or None) if row else None
+
+
+def group_rate_on(group, day):
+	"""Per-ton rate of a Contractor Group on `day` from the Cane Rate Master, or None when none is set.
+
+	Same rule as the delivery type rates: of the rows covering the day, the one with the latest From Date.
+	"""
+	row = frappe.db.sql(
+		"""select r.rate from `tabCane Rate Master` m join `tabCane Rate Group Rate` r
+			on r.parent = m.name and r.parenttype = 'Cane Rate Master'
+		where m.disabled = 0 and r.contractor_group = %(g)s
+			and m.effective_from <= %(d)s and (m.effective_to is null or m.effective_to >= %(d)s)
+			and r.from_date <= %(d)s and (r.to_date is null or r.to_date >= %(d)s)
+		order by r.from_date desc, m.effective_from desc, m.creation desc, r.idx desc limit 1""",
+		{"g": group, "d": getdate(day)},
+	)
+	return flt(row[0][0]) if row else None
+
+
+def group_rate_for(contractor, day):
+	"""(group, rate) a contractor's slip of `day` is billed at; (None, None) for a contractor in no group.
+
+	A group without a rate for that day stops the bill: guessing a rate would put a wrong amount on a cheque.
+	"""
+	group = contractor_group_on(contractor, day)
+	if not group:
+		return None, None
+	rate = group_rate_on(group, day)
+	if rate is None:
+		frappe.throw(
+			_("Contractor Group {0} has no rate for {1}. Add it under Group Rates in the Cane Rate Master.").format(
+				frappe.bold(group), frappe.bold(formatdate(day))
+			),
+			title=_("Group Rate Missing"),
+		)
+	return group, rate
 
 
 class SlipBill(Document):

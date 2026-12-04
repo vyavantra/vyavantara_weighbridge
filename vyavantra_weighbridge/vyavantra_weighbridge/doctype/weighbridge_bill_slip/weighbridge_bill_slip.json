@@ -13,7 +13,8 @@
   "rate",
   "amount",
   "farakt_rate",
-  "farakt_amount"
+  "farakt_amount",
+  "contractor_group"
  ],
  "fields": [
   {
@@ -80,6 +81,15 @@
    "fieldtype": "Currency",
    "label": "Farak Amount",
    "read_only": 1
+  },
+  {
+   "fieldname": "contractor_group",
+   "fieldtype": "Link",
+   "label": "Contractor Group",
+   "options": "Contractor Group",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
   }
  ],
  "index_web_pages_for_search": 1,

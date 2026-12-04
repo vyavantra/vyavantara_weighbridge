@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from vyavantra_weighbridge.billing import SlipBill
+from vyavantra_weighbridge.billing import SlipBill, group_rate_for
 
 
 class TodaniContractorBill(SlipBill):
@@ -22,6 +22,16 @@ class TodaniContractorBill(SlipBill):
 		if ctype not in self.allowed_types:
 			frappe.throw(_("{0} is a {1} contractor; this bill is for {2} contractors").format(
 				self.contractor, ctype, " / ".join(self.allowed_types)))
+
+	def set_row_rate(self, row):
+		"""A contractor in a Contractor Group is paid the group's per-ton rate of the slip's shift day, not the slip's Todani Rate."""
+		if self.docstatus != 0 or not row.slip:
+			return
+		slip = frappe.db.get_value("Weighment Slip", row.slip, ["shift_day", "slip_date"], as_dict=True)
+		group, rate = group_rate_for(self.contractor, slip and (slip.shift_day or slip.slip_date))
+		row.contractor_group = group
+		if group:
+			row.rate = rate
 
 	def compute_net(self):
 		self.total_deductions = flt(

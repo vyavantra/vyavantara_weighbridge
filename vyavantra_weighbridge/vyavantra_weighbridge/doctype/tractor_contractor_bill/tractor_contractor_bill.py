@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt, getdate
 
-from vyavantra_weighbridge.billing import SlipBill, same_doc
+from vyavantra_weighbridge.billing import SlipBill, contractor_group_on, group_rate_for, same_doc
 from vyavantra_weighbridge.report_utils import shift_day_between, slip_day
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import get_rate_master_rates
 
@@ -150,14 +150,19 @@ class TractorContractorBill(SlipBill):
 		)
 		if not slip:
 			frappe.throw(_("Weighment Slip {0} does not exist").format(row.slip))
-		rates = get_rate_master_rates(slip_day(slip.slip_date, slip.slip_time, slip.shift), slip.delivery_type)
-		if not rates:
-			frappe.throw(_("No Cane Rate Master for {0} on {1}").format(slip.delivery_type, slip.slip_date))
+		day = slip_day(slip.slip_date, slip.slip_time, slip.shift)
+		# a contractor in a Contractor Group is paid the group's per-ton rate of that day
+		group, rate = group_rate_for(self.contractor, day)
+		if not group:
+			rates = get_rate_master_rates(day, slip.delivery_type)
+			if not rates:
+				frappe.throw(_("No Cane Rate Master for {0} on {1}").format(slip.delivery_type, slip.slip_date))
+			rate = rates["todani_rate"]
 		row.update({
 			"slip_date": slip.slip_date, "vehicle": slip.vehicle_no, "village": slip.village_name,
 			"route": slip.route, "distance": slip.distance, "delivery_type": slip.delivery_type,
 			"net_weight": slip.net_cane_weight, "quantity": flt(flt(slip.net_cane_weight) / 1000, 3),
-			"rate": rates["todani_rate"],
+			"rate": rate, "contractor_group": group,
 		})
 		row.amount = flt(row.quantity * flt(row.rate), 2)
 		# the one diesel issue made against this slip, unless another bill already recovered it
@@ -189,7 +194,9 @@ class TractorContractorBill(SlipBill):
 			"village": None, "route": None, "distance": 0, "delivery_type": None,
 			"net_weight": 0, "quantity": 0, "rate": 0, "amount": 0, "diesel_qty": flt(diesel.disel_qty),
 		})
-		self.set_diesel_amount(row, slip_day(diesel.issue_date, diesel.issue_time, diesel.shift))
+		day = slip_day(diesel.issue_date, diesel.issue_time, diesel.shift)
+		row.contractor_group = contractor_group_on(self.contractor, day)
+		self.set_diesel_amount(row, day)
 
 	def set_diesel_amount(self, row, issue_date):
 		row.diesel_rate = get_diesel_rate(issue_date)
