@@ -31,17 +31,28 @@ def ensure_roles():
 
 def after_migrate_setup():
 	ensure_roles()
-	create_shifts()
-	ensure_bank_fields()
-	ensure_discount_fields()
-	seed_states()
-	seed_varieties()
-	seed_delivery_types()
-	set_default_print_formats()
-	ensure_bill_workflows()
-	ensure_workspace_dashboard()
-	ensure_autoincrement_tables()
-	frappe.db.commit()
+	# One failing step must not abort the whole migrate (which rolls the deploy back): print its
+	# traceback so the deploy log shows it, keep it in the Error Log, and carry on with the rest.
+	for step in (
+		create_shifts,
+		ensure_bank_fields,
+		ensure_discount_fields,
+		seed_states,
+		seed_varieties,
+		seed_delivery_types,
+		set_default_print_formats,
+		ensure_bill_workflows,
+		ensure_workspace_dashboard,
+		ensure_autoincrement_tables,
+	):
+		try:
+			step()
+			frappe.db.commit()
+		except Exception:
+			frappe.db.rollback()
+			print(f"vyavantra_weighbridge after_migrate: {step.__name__} failed\n{frappe.get_traceback()}")
+			frappe.log_error(title=f"after_migrate_setup: {step.__name__}")
+			frappe.db.commit()
 
 
 # A standard DocType cannot carry `default_print_format` in its JSON (DocType.validate throws), so it is
