@@ -223,6 +223,9 @@ boot_session = "vyavantra_weighbridge.utils.boot_logo_size"
 # was typed (see api.marathi_search_link) — typing "sahaji" in English also finds "शहाजी".
 override_whitelisted_methods = {
 	"frappe.desk.search.search_link": "vyavantra_weighbridge.api.marathi_search_link",
+	# the list view's name filter gets the same retry (Cane Supplier for now, see api.MARATHI_LIST_FILTERS)
+	"frappe.desk.reportview.get": "vyavantra_weighbridge.api.marathi_list_get",
+	"frappe.desk.reportview.get_count": "vyavantra_weighbridge.api.marathi_list_count",
 }
 #
 # each overriding function accepts a `data` argument;

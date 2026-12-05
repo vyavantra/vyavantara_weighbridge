@@ -1,6 +1,7 @@
 """Whitelisted endpoints called from the browser (public/js/*.js), and the Link field search
 override (hooks.py: override_whitelisted_methods) that makes it find Marathi-named records."""
 
+import json
 import re
 
 import frappe
@@ -70,6 +71,62 @@ def marathi_search_link(
 		if results:
 			return results
 	return results
+
+
+# List views whose name filter should find Marathi records when English is typed, the way the Link
+# dropdowns do above: doctype -> the fields whose "like" filter gets the retry. One line per master.
+MARATHI_LIST_FILTERS = {"Cane Supplier": ("farmer_name",)}
+
+
+def _list_with_marathi(run, is_empty):
+	"""Run a list query (`run`); if it finds nothing and a name filter holds English, retry it with each
+	Marathi transliteration of that text until one finds records."""
+	result = run()
+	doctype = frappe.form_dict.get("doctype")
+	fields = MARATHI_LIST_FILTERS.get(doctype)
+	if not fields or not is_empty(result):
+		return result
+
+	original = frappe.form_dict.get("filters")
+	filters = frappe.parse_json(original or "[]")
+	if not isinstance(filters, list):
+		return result
+	try:
+		for i, f in enumerate(filters):
+			if not (isinstance(f, (list, tuple)) and len(f) >= 4 and f[0] == doctype and f[1] in fields):
+				continue
+			if str(f[2]).lower() != "like" or not re.search(r"[A-Za-z]", str(f[3])):
+				continue
+			for candidate in marathi_suggestions(str(f[3]).strip("% ")):
+				retry = [list(x) if isinstance(x, (list, tuple)) else x for x in filters]
+				retry[i][3] = "%" + candidate + "%"
+				frappe.form_dict["filters"] = json.dumps(retry)
+				result = run()
+				if not is_empty(result):
+					return result
+			break
+	finally:
+		if original is not None:
+			frappe.form_dict["filters"] = original
+	return result
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def marathi_list_get():
+	"""frappe.desk.reportview.get with the Marathi retry (see hooks.py)."""
+	from frappe.desk.reportview import get
+
+	return _list_with_marathi(get, lambda r: not r or not r.get("values"))
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def marathi_list_count():
+	"""frappe.desk.reportview.get_count with the same retry, so the count agrees with the rows."""
+	from frappe.desk.reportview import get_count
+
+	return _list_with_marathi(get_count, lambda r: not r)
 
 
 @frappe.whitelist()
