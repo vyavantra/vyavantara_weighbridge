@@ -15,7 +15,7 @@ def execute(filters=None):
 	if from_date > to_date:
 		frappe.throw(_("From Date cannot be after To Date"))
 	rows = frappe.db.sql(
-		f"""select {shift_day("s")} as slip_date, s.name slip_no, s.farmer_name, v.village_name village, s.variety, s.vehicle_no vehicle,
+		f"""select {shift_day("s")} as slip_date, s.field_slip_number slip_no, s.farmer_name, v.village_name village, s.variety, s.vehicle_no vehicle,
 			cc.contractor_name todani_contractor, tc.contractor_name transporter, s.net_cane_weight
 		from `tabWeighment Slip` s
 		left join `tabVillage Master` v on v.name = s.village
