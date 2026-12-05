@@ -21,6 +21,36 @@ def tidy(value):
 	return " ".join(str(value or "").split())
 
 
+# The name fields of the masters, tidied on every save: one place, so no master is left out.
+TIDY_FIELDS = {
+	"Cane Supplier": ("farmer_name", "branch_name"),
+	"Contractor Master": ("contractor_name", "branch_name"),
+	"Cane Agent": ("agent_name", "branch_name"),
+	"Slip Boy Entry": ("new_farmer_name", "branch_name"),
+	"Village Master": ("village_name",),
+	"Taluka Master": ("taluka_name",),
+	"District Master": ("district_name",),
+	"State Master": ("state_name",),
+	"Cane Variety": ("variety_name",),
+	"Delivery Type": ("delivery_type_name",),
+	"Route Master": ("route_name",),
+	"Petrol Pump": ("petrol_pump_name",),
+	"Diesel Receiver": ("disel_receiver_name",),
+	"Contractor Group": ("group_name",),
+	"Weighbridge Shift": ("shift_name",),
+}
+
+
+def tidy_names(doc, method=None):
+	"""doc_events hook (before_insert and before_validate): no outer spaces, one space between words.
+
+	before_insert as well, because a master named after its field is named before it is validated.
+	"""
+	for field in TIDY_FIELDS.get(doc.doctype, ()):
+		if doc.get(field):
+			doc.set(field, tidy(doc.get(field)))
+
+
 def name_key(value):
 	return tidy(value).casefold()
 

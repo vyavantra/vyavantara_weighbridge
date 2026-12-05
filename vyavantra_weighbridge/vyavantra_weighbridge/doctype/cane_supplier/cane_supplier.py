@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import get_link_to_form
 
+from vyavantra_weighbridge.duplicates import name_key
+
 
 class CaneSupplier(Document):
 	def validate(self):
@@ -50,26 +52,30 @@ class CaneSupplier(Document):
 			return
 
 		# ifnull(), because a blank place is stored as NULL on one record and "" on another, and SQL
-		# compares NULL to nothing at all
-		existing = frappe.db.sql(
-			"""select name from `tabCane Supplier`
-			where farmer_name = %(farmer_name)s
-				and ifnull(village, '') = %(village)s
-				and ifnull(taluka, '') = %(taluka)s
-				and ifnull(district, '') = %(district)s
-				and name != %(name)s
-			limit 1""",
-			{
-				"farmer_name": self.farmer_name,
-				"village": self.village or "",
-				"taluka": self.taluka or "",
-				"district": self.district or "",
-				"name": self.name or "",
-			},
-		)
+		# compares NULL to nothing at all. The names are compared with capitals and stray spaces taken out,
+		# so "Ramesh  Patil " cannot be added next to "Ramesh Patil".
+		wanted = name_key(self.farmer_name)
+		existing = [
+			row.name
+			for row in frappe.db.sql(
+				"""select name, farmer_name from `tabCane Supplier`
+				where ifnull(village, '') = %(village)s
+					and ifnull(taluka, '') = %(taluka)s
+					and ifnull(district, '') = %(district)s
+					and name != %(name)s""",
+				{
+					"village": self.village or "",
+					"taluka": self.taluka or "",
+					"district": self.district or "",
+					"name": self.name or "",
+				},
+				as_dict=True,
+			)
+			if name_key(row.farmer_name) == wanted
+		]
 		if not existing:
 			return
-		existing = existing[0][0]
+		existing = existing[0]
 
 		where = self.village or self.taluka or self.district or _("the same place")
 		frappe.throw(

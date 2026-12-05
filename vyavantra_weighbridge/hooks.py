@@ -159,6 +159,14 @@ doc_events = {
 }
 for _dt in ("Cane Supplier", "Contractor Master"):
 	doc_events[_dt]["validate"] = [doc_events[_dt]["validate"], "vyavantra_weighbridge.utils.validate_ifsc"]
+# names are stored with no outer spaces and one space between words (duplicates.TIDY_FIELDS)
+from vyavantra_weighbridge.duplicates import TIDY_FIELDS as _TIDY_FIELDS
+
+for _dt in _TIDY_FIELDS:
+	doc_events.setdefault(_dt, {}).update({
+		"before_insert": "vyavantra_weighbridge.duplicates.tidy_names",
+		"before_validate": "vyavantra_weighbridge.duplicates.tidy_names",
+	})
 # a renamed master carries its new name to the diesel entries that show it
 for _dt in ("Contractor Master", "Tractor Number", "Petrol Pump"):
 	doc_events.setdefault(_dt, {})["on_update"] = (
