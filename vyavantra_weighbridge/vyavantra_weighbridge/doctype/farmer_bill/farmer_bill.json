@@ -22,6 +22,7 @@
   "sb_payee_details",
   "aadhaar_number",
   "bank",
+  "branch_name",
   "cb_payee",
   "bank_account_no",
   "ifsc_code",
@@ -158,6 +159,13 @@
    "fieldname": "bank",
    "fieldtype": "Data",
    "label": "Bank",
+   "read_only": 1
+  },
+  {
+   "fieldname": "branch_name",
+   "fieldtype": "Data",
+   "label": "Branch Name",
+   "fetch_from": "farmer.branch_name",
    "read_only": 1
   },
   {

@@ -15,6 +15,12 @@
   "state",
   "sb_agent_address",
   "address",
+  "sb_agent_bank",
+  "bank",
+  "branch_name",
+  "cb_agent_bank",
+  "bank_account_no",
+  "ifsc_code",
   "sb_advance",
   "advance_balance",
   "cb_12",
@@ -67,6 +73,36 @@
    "fieldtype": "Small Text",
    "label": "Address",
    "allow_in_quick_entry": 1
+  },
+  {
+   "fieldname": "sb_agent_bank",
+   "fieldtype": "Section Break",
+   "label": "Bank"
+  },
+  {
+   "fieldname": "bank",
+   "fieldtype": "Link",
+   "label": "Bank",
+   "options": "Bank"
+  },
+  {
+   "fieldname": "branch_name",
+   "fieldtype": "Data",
+   "label": "Branch Name"
+  },
+  {
+   "fieldname": "cb_agent_bank",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bank_account_no",
+   "fieldtype": "Data",
+   "label": "Bank Account No."
+  },
+  {
+   "fieldname": "ifsc_code",
+   "fieldtype": "Data",
+   "label": "IFSC Code"
   },
   {
    "fieldname": "sb_advance",

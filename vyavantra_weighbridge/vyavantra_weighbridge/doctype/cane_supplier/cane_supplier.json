@@ -24,6 +24,7 @@
   "address",
   "cb_4",
   "bank",
+  "branch_name",
   "ifsc_code",
   "column_break_ekjo",
   "aadhaar_number",
@@ -104,6 +105,11 @@
    "fieldtype": "Link",
    "label": "Bank",
    "options": "Bank"
+  },
+  {
+   "fieldname": "branch_name",
+   "fieldtype": "Data",
+   "label": "Branch Name"
   },
   {
    "fieldname": "bank_account_no",

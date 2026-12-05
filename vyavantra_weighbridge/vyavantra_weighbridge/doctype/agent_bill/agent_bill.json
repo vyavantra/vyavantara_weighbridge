@@ -11,6 +11,12 @@
   "agent",
   "agent_name",
   "commission_rate",
+  "sb_agent_bank",
+  "bank",
+  "branch_name",
+  "cb_agent_bank",
+  "bank_account_no",
+  "ifsc_code",
   "sb_weighment_slips",
   "slips",
   "sb_amounts",
@@ -80,6 +86,43 @@
    "fieldtype": "Currency",
    "label": "Commission Rate (per Ton)",
    "reqd": 1
+  },
+  {
+   "fieldname": "sb_agent_bank",
+   "fieldtype": "Section Break",
+   "label": "Bank"
+  },
+  {
+   "fieldname": "bank",
+   "fieldtype": "Data",
+   "label": "Bank",
+   "fetch_from": "agent.bank",
+   "read_only": 1
+  },
+  {
+   "fieldname": "branch_name",
+   "fieldtype": "Data",
+   "label": "Branch Name",
+   "fetch_from": "agent.branch_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_agent_bank",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bank_account_no",
+   "fieldtype": "Data",
+   "label": "Bank Account No.",
+   "fetch_from": "agent.bank_account_no",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ifsc_code",
+   "fieldtype": "Data",
+   "label": "IFSC Code",
+   "fetch_from": "agent.ifsc_code",
+   "read_only": 1
   },
   {
    "fieldname": "sb_weighment_slips",

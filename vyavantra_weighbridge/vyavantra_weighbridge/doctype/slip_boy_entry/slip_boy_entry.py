@@ -40,6 +40,7 @@ class SlipBoyEntry(Document):
 				"address": self.address,
 				"bank": bank,
 				"bank_account_no": self.bank_account_no,
+				"branch_name": self.branch_name,
 				"ifsc_code": self.ifsc_code,
 				"aadhaar_number": self.aadhaar_number,
 				"bank_passbook_image": self.bank_passbook_image,

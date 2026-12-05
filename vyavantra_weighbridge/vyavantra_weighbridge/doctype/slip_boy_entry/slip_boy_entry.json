@@ -38,6 +38,7 @@
   "remarks",
   "bank_details",
   "bank",
+  "branch_name",
   "bank_account_no",
   "ifsc_code",
   "aadhaar_number",
@@ -169,7 +170,7 @@
    "fieldname": "cane_type",
    "fieldtype": "Select",
    "label": "Cane Type",
-   "options": "\n\u0906\u0921\u0938\u093e\u0932\u0940\n\u092a\u0942\u0930\u094d\u0935\u0939\u0902\u0917\u093e\u092e\u0940\n\u0938\u0941\u0930\u0942\n\u0916\u094b\u0921\u0935\u093e"
+   "options": "\nआडसाली\nपूर्वहंगामी\nसुरू\nखोडवा"
   },
   {
    "fieldname": "variety",
@@ -180,7 +181,7 @@
   {
    "fieldname": "gat_no",
    "fieldtype": "Data",
-   "label": "\u0917\u091f \u0928\u0902\u092c\u0930"
+   "label": "गट नंबर"
   },
   {
    "fieldname": "route",
@@ -211,7 +212,7 @@
    "fieldname": "trolley_type",
    "fieldtype": "Select",
    "label": "Trolley Type 1",
-   "options": "\n\u0935\u0930\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092e\u0927\u0932\u0940 \u0935\u093e\u092f\u0930\n\u0916\u093e\u0932\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092b\u0941\u0932 \u092d\u0930\u0932\u0947\u0932\u093e"
+   "options": "\nवरची वायर\nमधली वायर\nखालची वायर\nफुल भरलेला"
   },
   {
    "fieldname": "trailer_2",
@@ -224,7 +225,7 @@
    "fieldtype": "Select",
    "label": "Trolley Type 2",
    "mandatory_depends_on": "eval:doc.trailer_2",
-   "options": "\n\u0935\u0930\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092e\u0927\u0932\u0940 \u0935\u093e\u092f\u0930\n\u0916\u093e\u0932\u091a\u0940 \u0935\u093e\u092f\u0930\n\u092b\u0941\u0932 \u092d\u0930\u0932\u0947\u0932\u093e"
+   "options": "\nवरची वायर\nमधली वायर\nखालची वायर\nफुल भरलेला"
   },
   {
    "fieldname": "transport_contractor",
@@ -261,6 +262,12 @@
    "fieldname": "bank",
    "fieldtype": "Data",
    "label": "Bank"
+  },
+  {
+   "fieldname": "branch_name",
+   "fieldtype": "Data",
+   "label": "Branch Name",
+   "depends_on": "eval:!doc.farmer"
   },
   {
    "depends_on": "eval:!doc.farmer",
