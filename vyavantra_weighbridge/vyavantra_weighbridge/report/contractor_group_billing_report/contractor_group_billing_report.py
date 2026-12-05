@@ -34,7 +34,7 @@ def get_columns():
 		{"label": _("Amount"), "fieldname": "amount", "fieldtype": "Currency", "width": 110},
 		{"label": _("Diesel (L)"), "fieldname": "diesel_qty", "fieldtype": "Float", "precision": 2, "width": 90},
 		{"label": _("Diesel Amount"), "fieldname": "diesel_amount", "fieldtype": "Currency", "width": 110},
-		{"label": _("Amount after Diesel"), "fieldname": "net_amount", "fieldtype": "Currency", "width": 120},
+		{"label": _("Net Payable"), "fieldname": "net_payable", "fieldtype": "Currency", "width": 120},
 	]
 
 
@@ -64,7 +64,7 @@ def get_data(filters):
 				if(b.docstatus = 1, 'Submitted', 'Draft') as bill_status, b.payment_status,
 				b.contractor_name, c.slip, c.slip_date, c.vehicle, c.quantity, c.rate, c.amount,
 				{diesel_qty} as diesel_qty, {diesel_amount} as diesel_amount,
-				c.amount - {diesel_amount} as net_amount
+				b.net_payable
 			from `tab{child}` c join `tab{bill_doctype}` b on b.name = c.parent
 			where {" and ".join(conditions)}
 			""",
@@ -72,4 +72,12 @@ def get_data(filters):
 			as_dict=True,
 		)
 	rows.sort(key=lambda r: (r.slip_date, r.bill_type, int(r.bill) if str(r.bill).isdigit() else 0, str(r.slip or "")))
+	# Net Payable belongs to the whole bill (after diesel, deposit, advance and the rest), so it sits on the
+	# first row of each bill only; the total row then adds every bill once
+	shown = set()
+	for r in rows:
+		key = (r.bill_doctype, r.bill)
+		if key in shown:
+			r.net_payable = None
+		shown.add(key)
 	return rows
