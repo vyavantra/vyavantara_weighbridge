@@ -75,7 +75,11 @@ def marathi_search_link(
 
 # List views whose name filter should find Marathi records when English is typed, the way the Link
 # dropdowns do above: doctype -> the fields whose "like" filter gets the retry. One line per master.
-MARATHI_LIST_FILTERS = {"Cane Supplier": ("farmer_name",)}
+MARATHI_LIST_FILTERS = {
+	"Cane Supplier": ("farmer_name",),
+	"Contractor Master": ("contractor_name",),
+	"Cane Agent": ("agent_name",),
+}
 
 
 def _list_with_marathi(run, is_empty):
