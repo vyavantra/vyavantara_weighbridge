@@ -78,8 +78,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Product Name",
-   "options": "Item",
-   "reqd": 1
+   "options": "Item"
   },
   {
    "fieldname": "description",
@@ -106,8 +105,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Vehicle Number",
-   "options": "Tractor Number",
-   "reqd": 1
+   "options": "Tractor Number"
   },
   {
    "fieldname": "column_break_2",

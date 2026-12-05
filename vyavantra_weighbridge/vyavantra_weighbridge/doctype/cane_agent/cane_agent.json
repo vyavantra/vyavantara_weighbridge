@@ -87,8 +87,9 @@
   },
   {
    "fieldname": "branch_name",
-   "fieldtype": "Data",
-   "label": "Branch Name"
+   "fieldtype": "Link",
+   "label": "Branch Name",
+   "options": "Bank Branch"
   },
   {
    "fieldname": "cb_agent_bank",

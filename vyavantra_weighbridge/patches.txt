@@ -37,3 +37,4 @@ vyavantra_weighbridge.patches.v1_1.reset_contractor_advance_balance
 vyavantra_weighbridge.patches.v1_1.diesel_entry_names
 vyavantra_weighbridge.patches.v1_1.brix_entry_vehicle_no
 vyavantra_weighbridge.patches.v1_1.weighment_slip_shift_day
+vyavantra_weighbridge.patches.v1_1.bank_branches_from_names

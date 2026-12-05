@@ -265,9 +265,10 @@
   },
   {
    "fieldname": "branch_name",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "Branch Name",
-   "depends_on": "eval:!doc.farmer"
+   "depends_on": "eval:!doc.farmer",
+   "options": "Bank Branch"
   },
   {
    "depends_on": "eval:!doc.farmer",

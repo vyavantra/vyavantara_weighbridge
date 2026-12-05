@@ -1,8 +1,9 @@
 // Copyright (c) 2026, Vyavantra Tech Solution PVT. LTD and contributors
 // For license information, please see license.txt
 
-// the details that identify the load; without them a captured weight cannot be placed
-const GWS_REQUIRED_BEFORE_WEIGHT = ["product_name", "vehicle_no", "party_name"];
+// Nothing has to be filled in before a weight is taken: product, vehicle, party and transporter can follow
+// the weighing and are only required before submit (other_weight.py, before_submit).
+const GWS_REQUIRED_BEFORE_WEIGHT = [];
 const GWS_AUTO_SAVE_AFTER_FETCH = true;
 
 frappe.ui.form.on("Other Weight", {

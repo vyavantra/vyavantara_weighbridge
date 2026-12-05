@@ -40,6 +40,12 @@ class OtherWeight(Document):
 		self.net_weight = flt(loaded - empty, 2) if loaded else 0
 
 	def before_submit(self):
+		# the details can be filled in after the weighing, but not left out of a submitted slip
+		missing = [
+			_(self.meta.get_label(f)) for f in ("party_name", "transporter", "vehicle_no", "product_name") if not self.get(f)
+		]
+		if missing:
+			frappe.throw(_("Fill these before submitting: {0}").format(", ".join(missing)), title=_("Details Missing"))
 		if not flt(self.empty_weight) or not flt(self.loaded_weight):
 			frappe.throw(_("Both Empty and Loaded Vehicle Weights must be taken before submitting"))
 		# both weighings are in: the slip carries the date and time of its submit

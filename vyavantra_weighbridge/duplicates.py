@@ -37,6 +37,7 @@ TIDY_FIELDS = {
 	"Petrol Pump": ("petrol_pump_name",),
 	"Diesel Receiver": ("disel_receiver_name",),
 	"Contractor Group": ("group_name",),
+	"Bank Branch": ("branch_name",),
 	"Weighbridge Shift": ("shift_name",),
 }
 
