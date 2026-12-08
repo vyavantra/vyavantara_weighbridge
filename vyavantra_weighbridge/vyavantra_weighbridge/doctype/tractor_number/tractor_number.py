@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Vyavantra Tech Solution PVT. LTD and contributors
 # For license information, please see license.txt
 
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -15,16 +17,16 @@ class TractorNumber(Document):
 		self.check_same_vehicle()
 
 	def normalise_number(self):
-		"""A vehicle number is written in capitals: mh11ab1234 typed in a hurry is MH11AB1234.
+		"""A vehicle number is written in capitals with no spaces or dashes: mh 11-ab 1234 is MH11AB1234.
 
-		The spacing people use varies (MH 11 AB 1234, MH-11-AB-1234), so the inner spaces and dashes are
-		kept as typed; only the letters change case.
+		Only a new or changed number is rewritten, so old records that still carry spaces or dashes (and
+		the slips that copied them) stay as they are until someone retypes the number.
 		"""
-		if self.tractor_number:
-			self.tractor_number = self.tractor_number.strip().upper()
+		if self.tractor_number and is_new_or_changed(self, "tractor_number"):
+			self.tractor_number = re.sub(r"[\s-]+", "", self.tractor_number).upper()
 
 	def check_same_vehicle(self):
-		"""A new or changed number may not be an existing one written with other spaces or dashes."""
+		"""A new or changed number may not be an existing one written with spaces or dashes (MH11AB1234 = MH-11-AB-1234)."""
 		if not is_new_or_changed(self, "tractor_number"):
 			return
 		existing = find_same(self.doctype, "tractor_number", self.tractor_number, key=vehicle_key, exclude=self.name)

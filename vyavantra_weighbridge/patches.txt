@@ -9,6 +9,7 @@ vyavantra_weighbridge.patches.v0_6.contractor_tractors
 vyavantra_weighbridge.patches.v0_9.rename_chit_boy_to_slip_boy
 vyavantra_weighbridge.patches.v1_1.cane_supplier_autoincrement
 vyavantra_weighbridge.patches.v1_1.rename_shifts
+vyavantra_weighbridge.patches.v1_1.other_weight_autoincrement
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated

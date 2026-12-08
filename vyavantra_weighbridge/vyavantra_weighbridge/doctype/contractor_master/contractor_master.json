@@ -210,26 +210,30 @@
    "fieldname": "village",
    "fieldtype": "Link",
    "label": "Village",
-   "options": "Village Master"
+   "options": "Village Master",
+   "reqd": 1
   },
   {
    "fieldname": "taluka",
    "fieldtype": "Link",
    "label": "Taluka",
-   "options": "Taluka Master"
+   "options": "Taluka Master",
+   "fetch_from": "village.taluka"
   },
   {
    "fieldname": "district",
    "fieldtype": "Link",
    "label": "District",
-   "options": "District Master"
+   "options": "District Master",
+   "fetch_from": "village.district"
   },
   {
    "fieldname": "state",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "State",
-   "options": "State Master"
+   "options": "State Master",
+   "fetch_from": "district.state"
   },
   {
    "description": "Party used in the Payment Entry of this contractor's bills. Created automatically at the first payment when left empty.",
@@ -262,7 +266,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-19 20:20:57.613135",
+ "modified": "2026-12-06 19:10:45.413893",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Contractor Master",
@@ -323,7 +327,6 @@
    "write": 1
   }
  ],
- "quick_entry": 1,
  "row_format": "Dynamic",
  "search_fields": "contractor_name,contractor_type",
  "show_title_field_in_link": 1,

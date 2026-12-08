@@ -105,8 +105,15 @@
    "fieldtype": "Link",
    "label": "Diesel Issue Entry",
    "options": "Diesel Issue Entry",
-   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
    "columns": 1,
+   "fetch_from": "diesel_issue_entry.disel_pavati_no",
+   "fieldname": "disel_pavati_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Disel Pavati No",
    "read_only": 1
   },
   {
@@ -152,6 +159,7 @@
   "rate",
   "amount",
   "diesel_issue_entry",
+  "disel_pavati_no",
   "diesel_qty",
   "diesel_rate",
   "diesel_amount",

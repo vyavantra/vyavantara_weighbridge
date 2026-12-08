@@ -65,7 +65,8 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Village",
-   "options": "Village Master"
+   "options": "Village Master",
+   "reqd": 1
   },
   {
    "fieldname": "cb_3",
@@ -192,7 +193,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-19 20:16:07.589607",
+ "modified": "2026-12-06 19:12:24.175248",
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Cane Supplier",
@@ -253,7 +254,6 @@
    "write": 1
   }
  ],
- "quick_entry": 1,
  "row_format": "Dynamic",
  "search_fields": "farmer_name,phone,village",
  "sort_field": "modified",

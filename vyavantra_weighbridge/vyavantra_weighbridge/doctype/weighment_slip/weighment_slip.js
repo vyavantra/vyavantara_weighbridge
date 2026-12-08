@@ -59,7 +59,7 @@ frappe.ui.form.on("Weighment Slip", {
 			}
 		}
 		if (frm.doc.docstatus === 1) {
-			frm.add_custom_button(__("Print Slip"), () => frm.print_doc());
+			vyavantra.weighbridge.update_data_button(frm);
 			show_diesel_pavti_buttons(frm);
 		}
 	},
@@ -509,19 +509,23 @@ function confirm_weight_replace(label, existing_kg) {
 
 const DIESEL_PATH = "vyavantra_weighbridge.vyavantra_weighbridge.doctype.diesel_issue_entry.diesel_issue_entry.";
 
+// the petrol pump drawing of the dashboard's Diesel Issue card, in front of the button text
+const PUMP_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:5px"><path d="M5 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M5 20h10M15 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-2.5-2.5M8 8h4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pump_label = (text) => PUMP_ICON + frappe.utils.escape_html(text);
+
 // one diesel pavti per slip: offer to create it, or to open and print the one that exists
 function show_diesel_pavti_buttons(frm) {
 	frappe.call({ method: DIESEL_PATH + "get_for_weighment_slip", args: { weighment_slip: frm.doc.name } }).then((r) => {
 		const entry = r.message;
 		if (!entry) {
-			frm.add_custom_button(__("Create Diesel Issue Pavti"), () => create_diesel_pavti(frm));
+			frm.add_custom_button(pump_label(__("Create Diesel Issue Pavti")), () => create_diesel_pavti(frm));
 			return;
 		}
 		frm.add_custom_button(
-			__("Diesel Pavti {0} ({1} L)", [entry.name, entry.disel_qty]),
+			pump_label(__("Diesel Pavti {0} ({1} L)", [entry.name, entry.disel_qty])),
 			() => frappe.set_route("Form", "Diesel Issue Entry", entry.name)
 		);
-		frm.add_custom_button(__("Print Diesel Pavti"), () => print_diesel_pavti(entry.name));
+		frm.add_custom_button(pump_label(__("Print Diesel Pavti")), () => print_diesel_pavti(entry.name));
 	});
 }
 

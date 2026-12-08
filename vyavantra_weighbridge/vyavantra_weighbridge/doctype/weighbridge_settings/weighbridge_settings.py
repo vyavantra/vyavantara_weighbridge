@@ -25,11 +25,29 @@ def get_default_masters():
 class WeighbridgeSettings(Document):
 	def validate(self):
 		self.validate_opening_totals()
+		self.validate_edit_rules()
 		for key, (low, high, _default) in LOGO_LIMITS.items():
 			value = cint(self.get(key))
 			if value and not low <= value <= high:
 				frappe.throw(_("{0} must be between {1} and {2} px (or 0 for automatic)").format(
 					_(self.meta.get_label(key)), low, high))
+
+	def validate_edit_rules(self):
+		from vyavantra_weighbridge.edit_after_submit import REGISTRY
+
+		seen = set()
+		for row in self.get("edit_rules") or []:
+			if row.fieldname not in REGISTRY.get(row.reference_doctype, {}):
+				frappe.throw(_("Row {0}: {1} cannot be edited after submit").format(row.idx, row.fieldname))
+			key = (row.reference_doctype, row.role, row.fieldname)
+			if key in seen:
+				frappe.throw(_("Row {0}: {1} is already given to {2}").format(row.idx, row.fieldname, row.role))
+			seen.add(key)
+			row.field_label = _(frappe.get_meta(row.reference_doctype).get_label(row.fieldname))
+		before = self.get_doc_before_save()
+		was = {(r.reference_doctype, r.role, r.fieldname) for r in (before.get("edit_rules") if before else None) or []}
+		if seen != was:
+			frappe.only_for("System Manager")
 
 	def validate_opening_totals(self):
 		rows = self.get("opening_totals") or []

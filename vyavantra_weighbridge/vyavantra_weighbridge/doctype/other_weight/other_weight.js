@@ -26,6 +26,7 @@ frappe.ui.form.on("Other Weight", {
 			).addClass("wbs-fetch-btn");
 		}
 		if (frm.doc.docstatus === 1) {
+			vyavantra.weighbridge.update_data_button(frm);
 			frm.add_custom_button(__("Print Slip"), () => frm.print_doc());
 		}
 	},

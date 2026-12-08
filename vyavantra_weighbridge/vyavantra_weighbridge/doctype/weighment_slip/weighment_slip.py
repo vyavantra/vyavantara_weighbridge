@@ -163,7 +163,12 @@ class WeighmentSlip(Document):
 			# effective master is edited later.
 			saved = self.get_doc_before_save()
 			self.binding_deduction_percent = flt(saved.binding_deduction_percent if saved else self.binding_deduction_percent)
-			self.mat_weight = round_kg(saved.mat_weight if saved else self.mat_weight)
+			if self.flags.edited_after_submit:
+				# a weight corrected after submit (edit_after_submit.py): the binding follows the new cane weight,
+				# at the percent the slip was submitted with
+				self.mat_weight = percent_of_kg(self.cane_weight, self.binding_deduction_percent)
+			else:
+				self.mat_weight = round_kg(saved.mat_weight if saved else self.mat_weight)
 		self.finish_weights()
 
 	def finish_weights(self):

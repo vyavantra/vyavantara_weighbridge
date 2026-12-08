@@ -4,6 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_general",
   "sb_company_accounts",
   "company",
   "payable_account",
@@ -24,9 +25,16 @@
   "cb_rh",
   "report_address",
   "tab_default_masters",
-  "default_petrol_pump"
+  "default_petrol_pump",
+  "tab_edit_after_submit",
+  "edit_rules"
  ],
  "fields": [
+  {
+   "fieldname": "tab_general",
+   "fieldtype": "Tab Break",
+   "label": "General"
+  },
   {
    "fieldname": "sb_company_accounts",
    "fieldtype": "Section Break",
@@ -146,6 +154,19 @@
    "label": "Default Petrol Pump",
    "options": "Petrol Pump",
    "description": "Filled in on every new Diesel Issue Entry and in the Create Diesel Issue Pavti popup."
+  },
+  {
+   "fieldname": "tab_edit_after_submit",
+   "fieldtype": "Tab Break",
+   "label": "Edit After Submit"
+  },
+  {
+   "description": "Who may change which fields of a SUBMITTED slip. Use Add Fields; remove a row to take the right away. The role also needs Write and Submit permission on the doctype. Only System Manager can change these rules.",
+   "fieldname": "edit_rules",
+   "fieldtype": "Table",
+   "label": "Fields that can be edited after submit",
+   "options": "Edit After Submit Rule",
+   "cannot_add_rows": 1
   }
  ],
  "index_web_pages_for_search": 1,

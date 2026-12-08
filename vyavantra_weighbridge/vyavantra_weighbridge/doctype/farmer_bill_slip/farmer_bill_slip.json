@@ -7,6 +7,7 @@
  "editable_grid": 1,
  "field_order": [
   "slip",
+  "field_slip_number",
   "slip_date",
   "vehicle",
   "route",
@@ -34,6 +35,15 @@
    "columns": 2
   },
   {
+   "columns": 1,
+   "fetch_from": "slip.field_slip_number",
+   "fieldname": "field_slip_number",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Field Slip Number",
+   "read_only": 1
+  },
+  {
    "fieldname": "slip_date",
    "fieldtype": "Date",
    "label": "Slip Date",
@@ -47,7 +57,7 @@
    "label": "Vehicle",
    "read_only": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "route",

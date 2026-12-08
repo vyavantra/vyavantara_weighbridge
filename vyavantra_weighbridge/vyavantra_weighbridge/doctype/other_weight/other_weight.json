@@ -1,6 +1,6 @@
 {
  "actions": [],
- "autoname": "naming_series:GWS-.YYYY.-.#####",
+ "autoname": "autoincrement",
  "creation": "2026-11-04 10:00:00",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -29,7 +29,6 @@
   "column_break_3",
   "supervisor",
   "remarks",
-  "naming_series",
   "amended_from",
   "tab_weights",
   "loaded_weight",
@@ -193,14 +192,6 @@
    "label": "Remarks"
   },
   {
-   "default": "GWS-.YYYY.-.#####",
-   "fieldname": "naming_series",
-   "fieldtype": "Select",
-   "hidden": 1,
-   "label": "Naming Series",
-   "options": "GWS-.YYYY.-.#####"
-  },
-  {
    "fieldname": "amended_from",
    "fieldtype": "Link",
    "label": "Amended From",
@@ -239,7 +230,7 @@
  "modified_by": "Administrator",
  "module": "Vyavantra Weighbridge",
  "name": "Other Weight",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "Autoincrement",
  "owner": "Administrator",
  "permissions": [
   {

@@ -167,6 +167,22 @@ for _dt in _TIDY_FIELDS:
 		"before_insert": "vyavantra_weighbridge.duplicates.tidy_names",
 		"before_validate": "vyavantra_weighbridge.duplicates.tidy_names",
 	})
+# the same bank account / Aadhaar number cannot be on two records (duplicates.UNIQUE_NUMBERS)
+from vyavantra_weighbridge.duplicates import UNIQUE_NUMBERS as _UNIQUE_NUMBERS
+
+for _dt in _UNIQUE_NUMBERS:
+	_events = doc_events.setdefault(_dt, {})
+	_hooks = _events.get("validate", [])
+	_hooks = [_hooks] if isinstance(_hooks, str) else list(_hooks)
+	_events["validate"] = _hooks + ["vyavantra_weighbridge.duplicates.check_unique_numbers"]
+# no master name twice, whatever the spacing (duplicates.UNIQUE_NAMES)
+from vyavantra_weighbridge.duplicates import UNIQUE_NAMES as _UNIQUE_NAMES
+
+for _dt in _UNIQUE_NAMES:
+	_events = doc_events.setdefault(_dt, {})
+	_hooks = _events.get("validate", [])
+	_hooks = [_hooks] if isinstance(_hooks, str) else list(_hooks)
+	_events["validate"] = _hooks + ["vyavantra_weighbridge.duplicates.check_unique_name"]
 # a renamed master carries its new name to the diesel entries that show it
 for _dt in ("Contractor Master", "Tractor Number", "Petrol Pump"):
 	doc_events.setdefault(_dt, {})["on_update"] = (

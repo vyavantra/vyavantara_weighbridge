@@ -21,7 +21,7 @@ def tidy(value):
 	return " ".join(str(value or "").split())
 
 
-# The name fields of the masters, tidied on every save: one place, so no master is left out.
+# The masters whose Data fields are tidied on every save (the name fields listed here are tidied whatever their type): one place, so no master is left out.
 TIDY_FIELDS = {
 	"Cane Supplier": ("farmer_name", "branch_name"),
 	"Contractor Master": ("contractor_name", "branch_name"),
@@ -38,6 +38,7 @@ TIDY_FIELDS = {
 	"Diesel Receiver": ("disel_receiver_name",),
 	"Contractor Group": ("group_name",),
 	"Bank Branch": ("branch_name",),
+	"Vehicle Type": ("vehicle_type_name",),
 	"Weighbridge Shift": ("shift_name",),
 }
 
@@ -47,13 +48,81 @@ def tidy_names(doc, method=None):
 
 	before_insert as well, because a master named after its field is named before it is validated.
 	"""
-	for field in TIDY_FIELDS.get(doc.doctype, ()):
+	fields = set(TIDY_FIELDS.get(doc.doctype, ()))
+	fields |= {f.fieldname for f in doc.meta.fields if f.fieldtype in ("Data", "Small Text")}  # address, remarks ... too
+	for field in fields:
 		if doc.get(field):
-			doc.set(field, tidy(doc.get(field)))
+			# a multi-line text keeps its line breaks; each line is tidied
+			doc.set(field, "\n".join(tidy(line) for line in str(doc.get(field)).splitlines()).strip("\n"))
+
+
+# Masters named by one field, which may not be there twice: name and field per master. Most of them name the
+# record by that field, but "ABC" and "A B C" are two different names to the database, so they are compared here.
+UNIQUE_NAMES = {
+	"State Master": "state_name",
+	"Cane Variety": "variety_name",
+	"Delivery Type": "delivery_type_name",
+	"Route Master": "route_name",
+	"Contractor Group": "group_name",
+	"Bank Branch": "branch_name",
+	"Vehicle Type": "vehicle_type_name",
+	"Weighbridge Shift": "shift_name",
+	"Petrol Pump": "petrol_pump_name",
+	"Diesel Receiver": "disel_receiver_name",
+}
+
+
+def check_unique_name(doc, method=None):
+	"""doc_events validate hook: a new or renamed master may not be an existing one written with other spaces or capitals."""
+	field = UNIQUE_NAMES.get(doc.doctype)
+	if not field or not is_new_or_changed(doc, field):
+		return
+	existing = find_same(doc.doctype, field, doc.get(field), exclude=doc.name)
+	if existing:
+		throw_duplicate(doc.doctype, existing, _("{0} {1} already exists.").format(_(doc.meta.get_label(field)), frappe.bold(doc.get(field))))
+
+
+# Bank account and Aadhaar numbers belong to one person: (field, label) per master. A Slip Boy Entry that
+# brings a new farmer is checked against the farmers (the Cane Supplier it will become).
+UNIQUE_NUMBERS = {
+	"Cane Supplier": (("bank_account_no", "Bank Account No."), ("aadhaar_number", "Aadhaar Number")),
+	"Contractor Master": (("bank_account_no", "Bank Account No."), ("aadhaar_number", "Aadhaar Number")),
+	"Cane Agent": (("bank_account_no", "Bank Account No."),),
+	"Slip Boy Entry": (("bank_account_no", "Bank Account No."), ("aadhaar_number", "Aadhaar Number")),
+}
+NUMBERS_CHECKED_AGAINST = {"Slip Boy Entry": "Cane Supplier"}
+
+
+def number_key(value):
+	"""1234 5678 9012 and 123456789012 are one number."""
+	return re.sub(r"[\s\-]+", "", str(value or ""))
+
+
+def check_unique_numbers(doc, method=None):
+	"""doc_events validate hook: the same bank account or Aadhaar number cannot be on two records of a master.
+
+	Checked when a record is created or the number is changed, so duplicates entered before this check
+	existed stay editable. Blank numbers are not compared.
+	"""
+	if doc.doctype == "Slip Boy Entry" and doc.get("farmer"):
+		return  # an existing farmer: nothing new is being entered
+	target = NUMBERS_CHECKED_AGAINST.get(doc.doctype, doc.doctype)
+	for field, label in UNIQUE_NUMBERS.get(doc.doctype, ()):
+		key = number_key(doc.get(field))
+		if not key or not is_new_or_changed(doc, field):
+			continue
+		same = frappe.db.sql(
+			f"""select name from `tab{target}`
+			where replace(replace(`{field}`, ' ', ''), '-', '') = %s and name != %s limit 1""",
+			(key, str(doc.name or "") if target == doc.doctype else ""),
+		)
+		if same:
+			throw_duplicate(target, same[0][0], _("{0} {1} is already on another record.").format(label, frappe.bold(doc.get(field))))
 
 
 def name_key(value):
-	return tidy(value).casefold()
+	"""Ram  Patil, RamPatil and ram patil are one name: all spaces are ignored when comparing."""
+	return re.sub(r"\s+", "", str(value or "")).casefold()
 
 
 def vehicle_key(value):

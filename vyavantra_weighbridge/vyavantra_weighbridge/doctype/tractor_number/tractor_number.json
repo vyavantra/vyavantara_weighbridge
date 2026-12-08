@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "tractor_number",
+  "vehicle_type",
   "allow_multiple_contractors",
   "naming_series"
  ],
@@ -16,6 +17,13 @@
    "fieldname": "tractor_number",
    "fieldtype": "Data",
    "label": "Tractor Number"
+  },
+  {
+   "fieldname": "vehicle_type",
+   "fieldtype": "Link",
+   "label": "Vehicle Type",
+   "options": "Vehicle Type",
+   "in_list_view": 1
   },
   {
    "allow_in_quick_entry": 1,

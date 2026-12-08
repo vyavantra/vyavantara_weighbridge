@@ -1,0 +1,29 @@
+/* The buttons a form adds to its toolbar (Update Data, Create New Bill, Fetch ...) are filled blue, so they are
+   noticed among the standard Save / Menu buttons. No running animation: it only lifts a little on hover. */
+.page-actions .custom-actions > .btn,
+.page-actions .inner-group-button > .btn {
+	background: linear-gradient(135deg, #1e40af, #3b82f6);
+	border: 1px solid #1e40af;
+	color: #ffffff;
+	font-weight: 600;
+	box-shadow: 0 1px 3px rgba(30, 64, 175, 0.35);
+	transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+
+	&:hover,
+	&:focus {
+		background: linear-gradient(135deg, #1e3a8a, #2563eb);
+		color: #ffffff;
+		transform: translateY(-1px);
+		box-shadow: 0 4px 10px rgba(30, 64, 175, 0.4);
+	}
+
+	&:active {
+		transform: translateY(0);
+		filter: brightness(0.95);
+	}
+
+	svg,
+	.icon {
+		stroke: currentColor;
+	}
+}
