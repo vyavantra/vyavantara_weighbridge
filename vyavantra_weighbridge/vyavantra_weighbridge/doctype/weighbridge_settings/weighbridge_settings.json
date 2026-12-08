@@ -15,6 +15,8 @@
   "sb_opening_totals",
   "opening_as_on_date",
   "opening_totals",
+  "sb_tractor_earlier",
+  "tractor_earlier_periods",
   "sb_logo",
   "logo_height",
   "cb_logo",
@@ -112,6 +114,18 @@
    "fieldtype": "Table",
    "label": "Opening Totals",
    "options": "Weighbridge Opening Total"
+  },
+  {
+   "fieldname": "sb_tractor_earlier",
+   "fieldtype": "Section Break",
+   "label": "Tractor Contractor Tonnage Report: Earlier Periods"
+  },
+  {
+   "description": "Periods billed in the earlier software, one row each. They are listed in the Summary at the foot of the Tractor Contractor Tonnage Bill report, before the periods billed here.",
+   "fieldname": "tractor_earlier_periods",
+   "fieldtype": "Table",
+   "label": "Earlier Periods",
+   "options": "Tractor Earlier Period"
   },
   {
    "fieldname": "sb_logo",

@@ -25,12 +25,22 @@ def get_default_masters():
 class WeighbridgeSettings(Document):
 	def validate(self):
 		self.validate_opening_totals()
+		self.validate_earlier_periods()
 		self.validate_edit_rules()
 		for key, (low, high, _default) in LOGO_LIMITS.items():
 			value = cint(self.get(key))
 			if value and not low <= value <= high:
 				frappe.throw(_("{0} must be between {1} and {2} px (or 0 for automatic)").format(
 					_(self.meta.get_label(key)), low, high))
+
+	def validate_earlier_periods(self):
+		seen = set()
+		for row in self.get("tractor_earlier_periods") or []:
+			if row.from_date and row.to_date and row.from_date > row.to_date:
+				frappe.throw(_("Earlier Periods row {0}: Period From is after Period To").format(row.idx))
+			if (row.from_date, row.to_date) in seen:
+				frappe.throw(_("Earlier Periods row {0}: this period is entered twice").format(row.idx))
+			seen.add((row.from_date, row.to_date))
 
 	def validate_edit_rules(self):
 		from vyavantra_weighbridge.edit_after_submit import REGISTRY

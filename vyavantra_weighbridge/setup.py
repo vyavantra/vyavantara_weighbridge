@@ -41,6 +41,7 @@ def after_migrate_setup():
 		seed_varieties,
 		seed_delivery_types,
 		set_default_print_formats,
+		ensure_tonnage_print_format,
 		ensure_bill_workflows,
 		ensure_workspace_dashboard,
 		ensure_autoincrement_tables,
@@ -69,6 +70,26 @@ DEFAULT_PRINT_FORMATS = (
 	("Weighbridge Payment", "Cheque Issue Voucher"),
 	("Weighbridge Advance", "Weighbridge Advance Print"),
 )
+
+
+def ensure_tonnage_print_format():
+	"""The Tractor Contractor Tonnage Bill print format is created once and then belongs to the office: it is a
+	normal (not standard) Print Format, so it is edited from the UI, and a later migrate never overwrites it."""
+	name = "Tractor Contractor Tonnage Bill Print"
+	if frappe.db.exists("Print Format", name) or not frappe.db.exists("Report", "Tractor Contractor Tonnage Bill"):
+		return
+	path = frappe.get_app_path(
+		"vyavantra_weighbridge", "vyavantra_weighbridge", "print_format",
+		"tractor_contractor_tonnage_bill_print", "tractor_contractor_tonnage_bill_print.html",
+	)
+	with open(path, encoding="utf-8") as f:
+		html = f.read()
+	frappe.get_doc({
+		"doctype": "Print Format", "name": name, "doc_type": "Tractor Contractor Bill", "print_format_for": "Report",
+		"report": "Tractor Contractor Tonnage Bill", "print_format_type": "JS", "standard": "No", "custom_format": 0,
+		"module": "Vyavantra Weighbridge", "html": html, "font_size": 10, "page_number": "Hide",
+		"margin_top": 15, "margin_bottom": 15, "margin_left": 15, "margin_right": 15,
+	}).insert(ignore_permissions=True)
 
 
 def set_default_print_formats():

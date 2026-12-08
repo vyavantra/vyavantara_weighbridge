@@ -1,0 +1,43 @@
+<style>
+.wbr { font-family: "Noto Sans Devanagari", "Lohit Devanagari", "DejaVu Sans", Arial, sans-serif; font-size: 9px; color: #000; }
+.wbr table.hd { width: 100%; border-collapse: collapse; border-bottom: 1.5px solid #0b2a5b; margin-bottom: 8px; }
+.wbr table.hd td { border: none; padding: 0 0 6px 0; vertical-align: middle; }
+.wbr .co { text-align: center; font-weight: bold; font-size: 22px; }
+.wbr .se { text-align: center; font-weight: bold; font-size: 13px; margin-top: 2px; }
+.wbr .ti { text-align: center; font-weight: bold; font-size: 12px; margin-top: 2px; }
+.wbr table.dt { width: 100%; table-layout: fixed; border-collapse: collapse; page-break-inside: auto; }
+.wbr thead { display: table-header-group; }
+.wbr tr { page-break-inside: avoid; }
+.wbr table.dt th, .wbr table.dt td { border: 1px solid #000; padding: 2px 2px; vertical-align: middle; }
+.wbr table.dt th { text-align: center; font-weight: bold; background: #fff; }
+.wbr td.n { text-align: right; white-space: nowrap; font-size: 9px; padding-left: 1px; padding-right: 2px; }
+.wbr tr.cb td, .wbr tr.tot td { font-weight: bold; }
+.wbr tr.sh td { font-weight: bold; text-align: center; border-left: none; border-right: none; padding-top: 10px; }
+</style>
+{% var tz = function(v) { return (parseFloat(v) || 0).toFixed(3); }; var am = function(v) { return (parseFloat(v) || 0).toFixed(2); }; var ds = function(s) { if (!s) { return ""; } var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }; var fy = function(s) { var p = String(s || frappe.datetime.get_today()).split("-"); var y = parseInt(p[0], 10), m = parseInt(p[1], 10); var a = m >= 4 ? y : y - 1; return a + "-" + String(a + 1).slice(2); }; var cols = [["tonnage", tz], ["diesel_ltr", tz], ["total_amount", am], ["deposit", am], ["after_deposit", am], ["diesel_amount", am], ["deposit_diesel", am], ["after_all", am], ["final", am]]; %}
+<div class="wbr">
+<table class="hd"><tr>
+<td style="width: 22%; text-align: left;"><img src="/assets/vyavantra_weighbridge/images/rajdatt_logo.png" style="width: 170px; height: auto;"></td>
+<td>
+<div class="co">राजदत्त ॲग्रो इंडस्ट्री</div>
+<div class="se">हंगाम {{ fy(filters.from_date) }}</div>
+<div class="ti">दिनांक {{ ds(filters.from_date) }} ते {{ ds(filters.to_date) }} मध्ये ऊस वाहतूक केलेल्या तोडणी वाहतूकदारांचे टनेज बिल</div>
+</td>
+<td style="width: 22%;"></td>
+</tr></table>
+<table class="dt">
+<thead><tr>
+<th style="width: 13%;">नाव</th><th style="width: 11%;">वाहन क्रमांक</th><th style="width: 6%;">वाहन प्रकार</th><th>एकूण टनेज</th><th>डिझेल लिटर</th><th>एकूण रक्कम</th><th>डिपॉझिट कपात</th><th>डिपॉझिट कपातीनंतर एकूण रक्कम</th><th>इतर कपात (एकूण डिझेल रु.)</th><th>एकूण डिपॉझिट + एकूण डिझेल रु.</th><th>डिपॉझिट कपातीनंतर एकूण रक्कम − डिझेल रु.</th><th>अंतिम रक्कम</th>
+</tr></thead>
+<tbody>
+{% for (var r = 0; r < data.length; r++) { var row = data[r]; %}
+{% if (row.row_type === "summary") { %}
+<tr class="sh"><td colspan="12">{{ row.name }}</td></tr>
+{% } else { %}
+<tr class="{{ row.row_type === 'contractor' ? 'cb' : (row.row_type === 'total' ? 'tot' : '') }}">{% if (row.row_type === "summary_row" || row.row_type === "total") { %}<td colspan="3">{{ (row.name || "").trim() }}</td>{% } else { %}<td>{{ (row.name || "").trim() }}</td><td>{{ row.vehicle_no || "" }}</td><td>{{ row.vehicle_type || "" }}</td>{% } %}{% for (var k = 0; k < cols.length; k++) { var v = row[cols[k][0]]; %}<td class="n">{{ (row.row_type === "tractor" && v === undefined) ? "" : cols[k][1](v) }}</td>{% } %}</tr>
+{% } %}
+{% } %}
+</tbody>
+</table>
+</div>
+<div id="footer-html" class="visible-pdf"><p class="text-center small page-number visible-pdf" style="text-align: center; width: 100%;">Page <span class="page"></span> of <span class="topage"></span></p></div>
