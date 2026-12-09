@@ -104,6 +104,17 @@ def download(report_name, filters=None):
 			rowno += 1
 			line(cstr(r.get("name")), 12)
 			continue
+		if kind == "summary_head":  # the column headings again, above the periods
+			for i, (head, _k, _f, _w) in enumerate(spec["cols"], 1):
+				c = ws.cell(rowno, i, "कालावधी" if i == 1 else (None if i <= merge else head))
+				c.font = Font(name=FONT, size=10, bold=True)
+				c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+				c.border = box
+				c.fill = PatternFill("solid", fgColor="F2F2F2")
+			ws.merge_cells(start_row=rowno, start_column=1, end_row=rowno, end_column=merge)
+			ws.row_dimensions[rowno].height = 62
+			rowno += 1
+			continue
 		label_row = kind in ("total", "summary_row")
 		if not label_row:
 			serial += 1

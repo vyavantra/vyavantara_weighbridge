@@ -13,6 +13,7 @@ frappe.query_reports["Tractor Contractor Tonnage Bill"] = {
 		vyavantra.weighbridge.add_report_excel_button(report);
 	},
 	formatter(value, row, column, data, default_formatter) {
+		if (data && data.row_type === "summary_head") return value ? `<b>${frappe.utils.escape_html(value)}</b>` : "";
 		value = default_formatter(value, row, column, data);
 		if (data && data.row_type !== "tractor" && data.row_type !== "summary_row" && value) {
 			value = `<b>${value}</b>`;

@@ -103,6 +103,8 @@ def summary_rows():
 		return []
 	periods.sort(key=lambda r: (r["d"][0], r["d"][1]))
 	out = [{"row_type": "summary", "name": "एकूण सारांश (कारखाना सुरू झाल्यापासून)"}]
+	# the column headings again, above the periods (the table's own heading is far up by now)
+	out.append({"row_type": "summary_head", "name": "कालावधी", **{f: l for f, l, _t, _w in COLUMNS[2:]}})
 	total = {"row_type": "total", "name": "एकूण"}
 	for p in periods:
 		r = {"row_type": "summary_row", "name": f"{formatdate(p['d'][0], 'dd/mm/yyyy')} ते {formatdate(p['d'][1], 'dd/mm/yyyy')}"}
@@ -111,6 +113,6 @@ def summary_rows():
 		derived(r, r["deposit"], r["diesel_amount"], r["total_amount"])
 		out.append(r)
 	for f in NUM:
-		total[f] = sum(flt(r.get(f)) for r in out[1:])
+		total[f] = sum(flt(r.get(f)) for r in out if r.get("row_type") == "summary_row")
 	out.append(total)
 	return out

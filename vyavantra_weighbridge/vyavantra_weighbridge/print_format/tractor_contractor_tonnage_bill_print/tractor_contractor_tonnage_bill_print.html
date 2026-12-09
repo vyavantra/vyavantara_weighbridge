@@ -12,6 +12,7 @@
 .wbr table.dt th { text-align: center; font-weight: bold; background: #fff; font-size: 7px; overflow-wrap: anywhere; padding: 2px 1px; }
 .wbr td.n { text-align: right; white-space: nowrap; font-size: 9px; padding-left: 1px; padding-right: 2px; }
 .wbr tr.cb td, .wbr tr.tot td { font-weight: bold; }
+.wbr tr.sk td { font-weight: bold; text-align: center; background: #f2f2f2; font-size: 7px; overflow-wrap: anywhere; }
 .wbr tr.sh td { font-weight: bold; text-align: center; border-left: none; border-right: none; padding-top: 10px; }
 </style>
 {% var tz = function(v) { return (parseFloat(v) || 0).toFixed(3); }; var am = function(v) { return (parseFloat(v) || 0).toFixed(2); }; var ds = function(s) { if (!s) { return ""; } var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }; var fy = function(s) { var p = String(s || frappe.datetime.get_today()).split("-"); var y = parseInt(p[0], 10), m = parseInt(p[1], 10); var a = m >= 4 ? y : y - 1; return a + "-" + String(a + 1).slice(2); }; var cols = [["tonnage", tz], ["diesel_ltr", tz], ["total_amount", am], ["deposit", am], ["after_deposit", am], ["diesel_amount", am], ["deposit_diesel", am], ["after_all", am], ["final", am]]; %}
@@ -30,7 +31,9 @@
 </tr></thead>
 <tbody>
 {% var sn = 0; for (var r = 0; r < data.length; r++) { var row = data[r]; %}
-{% if (row.row_type === "summary") { %}
+{% if (row.row_type === "summary_head") { %}
+<tr class="sk"><td colspan="3">{{ row.name }}</td>{% for (var k = 0; k < cols.length; k++) { %}<td>{{ row[cols[k][0]] || "" }}</td>{% } %}</tr>
+{% } else if (row.row_type === "summary") { %}
 <tr class="sh" style="page-break-before: always;"><td colspan="12">{{ row.name }}</td></tr>
 {% } else { %}
 <tr class="{{ row.row_type === 'contractor' ? 'cb' : (row.row_type === 'total' ? 'tot' : '') }}">{% if (row.row_type === "summary_row" || row.row_type === "total") { %}<td colspan="3">{{ (row.name || "").trim() }}</td>{% } else { %}<td class="n">{{ row.row_type === "contractor" ? ++sn : "" }}</td><td>{{ (row.name || "").trim() }}</td><td>{{ row.vehicle_no || "" }}</td>{% } %}{% for (var k = 0; k < cols.length; k++) { var v = row[cols[k][0]]; %}<td class="n">{{ (row.row_type === "tractor" && v === undefined) ? "" : cols[k][1](v) }}</td>{% } %}</tr>
