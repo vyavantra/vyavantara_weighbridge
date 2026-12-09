@@ -10,6 +10,7 @@ frappe.query_reports["Tractor Contractor Tonnage Bill"] = {
 	],
 	onload(report) {
 		vyavantra.weighbridge.add_report_print_button(report, "Tractor Contractor Tonnage Bill Print");
+		vyavantra.weighbridge.add_report_excel_button(report);
 	},
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);

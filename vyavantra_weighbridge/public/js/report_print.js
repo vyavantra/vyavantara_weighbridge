@@ -41,3 +41,18 @@ vyavantra.weighbridge.add_report_print_button = function (report, print_format) 
 		"primary"
 	);
 };
+
+
+/* "Export Excel": an .xlsx laid out like the report's print format (vyavantra_weighbridge.excel_export).
+   Used from each report's onload:  vyavantra.weighbridge.add_report_excel_button(report) */
+vyavantra.weighbridge.add_report_excel_button = function (report) {
+	report.page.add_inner_button(__("Export Excel"), () => {
+		if (!report.data || !report.data.length) {
+			return frappe.msgprint(__("Nothing to export yet. Wait for the report to load."));
+		}
+		open_url_post("/api/method/vyavantra_weighbridge.excel_export.download", {
+			report_name: report.report_name,
+			filters: JSON.stringify(report.get_filter_values()),
+		});
+	});
+};

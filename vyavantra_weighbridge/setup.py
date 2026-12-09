@@ -41,7 +41,7 @@ def after_migrate_setup():
 		seed_varieties,
 		seed_delivery_types,
 		set_default_print_formats,
-		ensure_tonnage_print_format,
+		ensure_report_print_formats,
 		ensure_bill_workflows,
 		ensure_workspace_dashboard,
 		ensure_autoincrement_tables,
@@ -72,24 +72,28 @@ DEFAULT_PRINT_FORMATS = (
 )
 
 
-def ensure_tonnage_print_format():
-	"""The Tractor Contractor Tonnage Bill print format is created once and then belongs to the office: it is a
-	normal (not standard) Print Format, so it is edited from the UI, and a later migrate never overwrites it."""
-	name = "Tractor Contractor Tonnage Bill Print"
-	if frappe.db.exists("Print Format", name) or not frappe.db.exists("Report", "Tractor Contractor Tonnage Bill"):
-		return
-	path = frappe.get_app_path(
-		"vyavantra_weighbridge", "vyavantra_weighbridge", "print_format",
-		"tractor_contractor_tonnage_bill_print", "tractor_contractor_tonnage_bill_print.html",
-	)
-	with open(path, encoding="utf-8") as f:
-		html = f.read()
-	frappe.get_doc({
-		"doctype": "Print Format", "name": name, "doc_type": "Tractor Contractor Bill", "print_format_for": "Report",
-		"report": "Tractor Contractor Tonnage Bill", "print_format_type": "JS", "standard": "No", "custom_format": 0,
-		"module": "Vyavantra Weighbridge", "html": html, "font_size": 10, "page_number": "Hide",
-		"margin_top": 15, "margin_bottom": 15, "margin_left": 15, "margin_right": 15,
-	}).insert(ignore_permissions=True)
+# report print formats created once: (Print Format, report, document type, folder under print_format/)
+REPORT_PRINT_FORMATS = (
+	("Tractor Contractor Tonnage Bill Print", "Tractor Contractor Tonnage Bill", "Tractor Contractor Bill", "tractor_contractor_tonnage_bill_print"),
+	("Cane Supplier Tonnage Report Print", "Cane Supplier Tonnage Report", "Weighment Slip", "cane_supplier_tonnage_report_print"),
+	("Transport Contractor Tonnage Report Print", "Transport Contractor Tonnage Report", "Weighment Slip", "transport_contractor_tonnage_report_print"),
+)
+
+
+def ensure_report_print_formats():
+	"""These report print formats are created once and then belong to the office: each is a normal (not standard)
+	Print Format, so it is edited from the UI, and a later migrate never overwrites it."""
+	for name, report, doc_type, folder in REPORT_PRINT_FORMATS:
+		if frappe.db.exists("Print Format", name) or not frappe.db.exists("Report", report):
+			continue
+		path = frappe.get_app_path("vyavantra_weighbridge", "vyavantra_weighbridge", "print_format", folder, folder + ".html")
+		with open(path, encoding="utf-8") as f:
+			html = f.read()
+		frappe.get_doc({
+			"doctype": "Print Format", "name": name, "doc_type": doc_type, "print_format_for": "Report", "report": report,
+			"print_format_type": "JS", "standard": "No", "custom_format": 0, "module": "Vyavantra Weighbridge", "html": html,
+			"font_size": 10, "page_number": "Hide", "margin_top": 15, "margin_bottom": 15, "margin_left": 15, "margin_right": 15,
+		}).insert(ignore_permissions=True)
 
 
 def set_default_print_formats():
@@ -276,8 +280,12 @@ def ensure_bill_workflows():
 # migrate; the Custom HTML Block record itself is just a copy of those three files.
 # ─────────────────────────────────────────────────────────────────────────────
 
-DASHBOARD_BLOCK = "Weighbridge Premium Dashboard"
-DASHBOARD_WORKSPACE = "Vyavantra Weighbridge"
+# (block, workspace, html file, id of the block inside the workspace). Both blocks share the
+# same stylesheet and script; Billing Reports only has its own markup.
+DASHBOARDS = (
+	("Weighbridge Premium Dashboard", "Vyavantra Weighbridge", "dashboard.html", "vwb_premium_dash"),
+	("Billing Reports Dashboard", "Billing Reports", "billing.html", "vwb_billing_dash"),
+)
 
 
 def ensure_workspace_dashboard():
@@ -285,48 +293,47 @@ def ensure_workspace_dashboard():
 	import os
 
 	folder = os.path.join(os.path.dirname(__file__), "workspace_dashboard")
-	try:
-		parts = {}
-		for key, filename in (("html", "dashboard.html"), ("style", "dashboard.css"), ("script", "dashboard.js")):
-			with open(os.path.join(folder, filename), encoding="utf-8") as f:
-				parts[key] = f.read()
-	except OSError:
-		return
+	for block_name, workspace, html_file, block_id in DASHBOARDS:
+		try:
+			parts = {}
+			for key, filename in (("html", html_file), ("style", "dashboard.css"), ("script", "dashboard.js")):
+				with open(os.path.join(folder, filename), encoding="utf-8") as f:
+					parts[key] = f.read()
+		except OSError:
+			continue
 
-	if frappe.db.exists("Custom HTML Block", DASHBOARD_BLOCK):
-		block = frappe.get_doc("Custom HTML Block", DASHBOARD_BLOCK)
-		if (block.html, block.style, block.script) != (parts["html"], parts["style"], parts["script"]):
-			block.update(parts)
-			block.save(ignore_permissions=True)
-	else:
-		block = frappe.get_doc({"doctype": "Custom HTML Block", "private": 0, **parts})
-		block.insert(ignore_permissions=True, set_name=DASHBOARD_BLOCK)
+		if frappe.db.exists("Custom HTML Block", block_name):
+			block = frappe.get_doc("Custom HTML Block", block_name)
+			if (block.html, block.style, block.script) != (parts["html"], parts["style"], parts["script"]):
+				block.update(parts)
+				block.save(ignore_permissions=True)
+		else:
+			block = frappe.get_doc({"doctype": "Custom HTML Block", "private": 0, **parts})
+			block.insert(ignore_permissions=True, set_name=block_name)
 
-	if not frappe.db.exists("Workspace", DASHBOARD_WORKSPACE):
-		return
+		if not frappe.db.exists("Workspace", workspace):
+			continue
 
-	# Point the workspace at the block. This part runs even when the block itself was already
-	# up to date: re-importing the workspace JSON (which migrate does whenever its `modified`
-	# moves) resets `content` back to the stock cards, and without this the dashboard would
-	# quietly disappear. The Workspace Link rows are left alone - they still drive the sidebar
-	# and global search, the dashboard just renders in their place.
-	content = json.dumps([{
-		"id": "vwb_premium_dash", "type": "custom_block",
-		"data": {"custom_block_name": DASHBOARD_BLOCK, "col": 12},
-	}])
-	wired = frappe.db.get_value("Workspace", DASHBOARD_WORKSPACE, "content") == content
-	has_row = frappe.db.exists("Workspace Custom Block",
-							   {"parent": DASHBOARD_WORKSPACE, "custom_block_name": DASHBOARD_BLOCK})
-	if wired and has_row:
-		return
+		# Point the workspace at the block. This part runs even when the block itself was already
+		# up to date: re-importing the workspace JSON (which migrate does whenever its `modified`
+		# moves) resets `content` back to the stock cards, and without this the dashboard would
+		# quietly disappear. The Workspace Link rows are left alone - they still drive the sidebar
+		# and global search, the dashboard just renders in their place.
+		content = json.dumps([{
+			"id": block_id, "type": "custom_block", "data": {"custom_block_name": block_name, "col": 12},
+		}])
+		wired = frappe.db.get_value("Workspace", workspace, "content") == content
+		has_row = frappe.db.exists("Workspace Custom Block", {"parent": workspace, "custom_block_name": block_name})
+		if wired and has_row:
+			continue
 
-	frappe.db.set_value("Workspace", DASHBOARD_WORKSPACE, "content", content, update_modified=False)
-	frappe.db.delete("Workspace Custom Block", {"parent": DASHBOARD_WORKSPACE})
-	frappe.get_doc({
-		"doctype": "Workspace Custom Block", "parent": DASHBOARD_WORKSPACE,
-		"parenttype": "Workspace", "parentfield": "custom_blocks",
-		"custom_block_name": DASHBOARD_BLOCK, "label": DASHBOARD_BLOCK, "idx": 1,
-	}).insert(ignore_permissions=True)
+		frappe.db.set_value("Workspace", workspace, "content", content, update_modified=False)
+		frappe.db.delete("Workspace Custom Block", {"parent": workspace})
+		frappe.get_doc({
+			"doctype": "Workspace Custom Block", "parent": workspace,
+			"parenttype": "Workspace", "parentfield": "custom_blocks",
+			"custom_block_name": block_name, "label": block_name, "idx": 1,
+		}).insert(ignore_permissions=True)
 
 
 def ensure_autoincrement_tables():

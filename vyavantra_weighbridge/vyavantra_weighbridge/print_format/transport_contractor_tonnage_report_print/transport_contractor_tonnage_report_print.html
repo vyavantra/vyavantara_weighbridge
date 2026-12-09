@@ -1,0 +1,36 @@
+<style>
+.wbr { font-family: "Noto Sans Devanagari", "Lohit Devanagari", "DejaVu Sans", Arial, sans-serif; font-size: 11px; color: #000; }
+.wbr table.hd { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+.wbr table.hd td { border: none; padding: 0; vertical-align: middle; }
+.wbr .co { text-align: center; font-weight: bold; font-size: 18px; }
+.wbr .ti { text-align: center; font-size: 12px; margin-top: 2px; text-decoration: underline; }
+.wbr table.dt { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+.wbr thead { display: table-header-group; }
+.wbr tr { page-break-inside: avoid; }
+.wbr table.dt th, .wbr table.dt td { border: 1px solid #000; padding: 2px 4px; vertical-align: middle; }
+.wbr table.dt th { text-align: center; font-weight: bold; }
+.wbr td.n { text-align: right; white-space: nowrap; }
+.wbr td.c { text-align: center; }
+.wbr tr.tot td { font-weight: bold; }
+</style>
+{% var ds = function(s) { if (!s) { return ""; } var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }; var tz = function(v) { return (parseFloat(v) || 0).toFixed(3); }; %}
+<div class="wbr">
+<table class="hd"><tr>
+<td style="width: 18%; text-align: left;"><img src="/assets/vyavantra_weighbridge/images/rajdatt_logo.png" style="width: 120px; height: auto;"></td>
+<td><div class="co">राजदत्त ॲग्रो इंडस्ट्री</div><div class="ti">दिनांक {{ ds(filters.from_date) }} ते {{ ds(filters.to_date) }} मध्ये ऊस वाहतूक केलेल्या वाहतूकदारांची टनेज यादी</div></td>
+<td style="width: 18%;"></td>
+</tr></table>
+<table class="dt">
+<thead><tr><th style="width: 6%;">अनू</th><th>वाहतुकदाराचे नाव</th><th style="width: 24%;">वाहन न</th><th style="width: 12%;">एकूण टनेज</th></tr></thead>
+<tbody>
+{% for (var r = 0; r < data.length; r++) { var row = data[r]; %}
+{% if (row.row_type === "total") { %}
+<tr class="tot"><td></td><td></td><td></td><td class="n">{{ tz(row.tonnage) }}</td></tr>
+{% } else { %}
+<tr><td class="n">{{ row.sr_no }}</td><td>{{ row.contractor_name || "" }}</td><td class="c">{{ row.vehicle_no || "" }}</td><td class="n">{{ tz(row.tonnage) }}</td></tr>
+{% } %}
+{% } %}
+</tbody>
+</table>
+</div>
+<div id="footer-html" class="visible-pdf"><p class="text-center small page-number visible-pdf" style="text-align: center; width: 100%;">Page <span class="page"></span> of <span class="topage"></span></p></div>

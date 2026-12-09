@@ -9,7 +9,7 @@
 .wbr thead { display: table-header-group; }
 .wbr tr { page-break-inside: avoid; }
 .wbr table.dt th, .wbr table.dt td { border: 1px solid #000; padding: 2px 2px; vertical-align: middle; }
-.wbr table.dt th { text-align: center; font-weight: bold; background: #fff; }
+.wbr table.dt th { text-align: center; font-weight: bold; background: #fff; font-size: 7px; overflow-wrap: anywhere; padding: 2px 1px; }
 .wbr td.n { text-align: right; white-space: nowrap; font-size: 9px; padding-left: 1px; padding-right: 2px; }
 .wbr tr.cb td, .wbr tr.tot td { font-weight: bold; }
 .wbr tr.sh td { font-weight: bold; text-align: center; border-left: none; border-right: none; padding-top: 10px; }
@@ -26,15 +26,14 @@
 <td style="width: 22%;"></td>
 </tr></table>
 <table class="dt">
-<thead><tr>
-<th style="width: 13%;">नाव</th><th style="width: 11%;">वाहन क्रमांक</th><th style="width: 6%;">वाहन प्रकार</th><th>एकूण टनेज</th><th>डिझेल लिटर</th><th>एकूण रक्कम</th><th>डिपॉझिट कपात</th><th>डिपॉझिट कपातीनंतर एकूण रक्कम</th><th>इतर कपात (एकूण डिझेल रु.)</th><th>एकूण डिपॉझिट + एकूण डिझेल रु.</th><th>डिपॉझिट कपातीनंतर एकूण रक्कम − डिझेल रु.</th><th>अंतिम रक्कम</th>
+<thead><tr><th style="width: 3%;">अनु</th><th style="width: 13%;">वाहतुकदाराचे नाव</th><th style="width: 15%;">वाहन न</th><th>एकूण टनेज</th><th>डिझेल लिटर</th><th>एकूण वाहतूक रक्कम</th><th>वजा होणारी 10% डिपॉझिट रक्कम</th><th>डिपॉझिट वजा जाता शिल्लक रक्कम</th><th>दिलेले डिझेल होणारी रक्कम प्रती ली 100 रु</th><th>डिपॉझिट आणि डिझेल यांची होणारी एकूण वजावट रक्कम</th><th>दिलेले डिझेल होणारी रक्कम कपात वजा शिल्लक</th><th>निव्वळ देय रक्कम</th>
 </tr></thead>
 <tbody>
-{% for (var r = 0; r < data.length; r++) { var row = data[r]; %}
+{% var sn = 0; for (var r = 0; r < data.length; r++) { var row = data[r]; %}
 {% if (row.row_type === "summary") { %}
-<tr class="sh"><td colspan="12">{{ row.name }}</td></tr>
+<tr class="sh" style="page-break-before: always;"><td colspan="12">{{ row.name }}</td></tr>
 {% } else { %}
-<tr class="{{ row.row_type === 'contractor' ? 'cb' : (row.row_type === 'total' ? 'tot' : '') }}">{% if (row.row_type === "summary_row" || row.row_type === "total") { %}<td colspan="3">{{ (row.name || "").trim() }}</td>{% } else { %}<td>{{ (row.name || "").trim() }}</td><td>{{ row.vehicle_no || "" }}</td><td>{{ row.vehicle_type || "" }}</td>{% } %}{% for (var k = 0; k < cols.length; k++) { var v = row[cols[k][0]]; %}<td class="n">{{ (row.row_type === "tractor" && v === undefined) ? "" : cols[k][1](v) }}</td>{% } %}</tr>
+<tr class="{{ row.row_type === 'contractor' ? 'cb' : (row.row_type === 'total' ? 'tot' : '') }}">{% if (row.row_type === "summary_row" || row.row_type === "total") { %}<td colspan="3">{{ (row.name || "").trim() }}</td>{% } else { %}<td class="n">{{ row.row_type === "contractor" ? ++sn : "" }}</td><td>{{ (row.name || "").trim() }}</td><td>{{ row.vehicle_no || "" }}</td>{% } %}{% for (var k = 0; k < cols.length; k++) { var v = row[cols[k][0]]; %}<td class="n">{{ (row.row_type === "tractor" && v === undefined) ? "" : cols[k][1](v) }}</td>{% } %}</tr>
 {% } %}
 {% } %}
 </tbody>

@@ -9,20 +9,19 @@ from vyavantra_weighbridge.duplicates import vehicle_key
 STATUS = {"सर्व": None, "बाकी": "Unpaid", "अंशतः दिलेले": "Partly Paid", "दिलेले": "Paid"}
 
 COLUMNS = [
-	("name", "नाव", "Data", 220),
-	("vehicle_no", "वाहन क्रमांक", "Data", 120),
-	("vehicle_type", "वाहन प्रकार", "Data", 120),
+	("name", "वाहतुकदाराचे नाव", "Data", 220),
+	("vehicle_no", "वाहन न", "Data", 120),
 	("tonnage", "एकूण टनेज", "Float", 110),
 	("diesel_ltr", "डिझेल लिटर", "Float", 100),
-	("total_amount", "एकूण रक्कम", "Currency", 120),
-	("deposit", "डिपॉझिट कपात", "Currency", 110),
-	("after_deposit", "डिपॉझिट कपातीनंतर एकूण रक्कम", "Currency", 150),
-	("diesel_amount", "इतर कपात (एकूण डिझेल रु.)", "Currency", 140),
-	("deposit_diesel", "एकूण डिपॉझिट + एकूण डिझेल रु.", "Currency", 150),
-	("after_all", "डिपॉझिट कपातीनंतर एकूण रक्कम − डिझेल रु.", "Currency", 160),
-	("final", "अंतिम रक्कम", "Currency", 120),
+	("total_amount", "एकूण वाहतूक रक्कम", "Currency", 120),
+	("deposit", "वजा होणारी 10% डिपॉझिट रक्कम", "Currency", 110),
+	("after_deposit", "डिपॉझिट वजा जाता शिल्लक रक्कम", "Currency", 150),
+	("diesel_amount", "दिलेले डिझेल होणारी रक्कम प्रती ली 100 रु", "Currency", 140),
+	("deposit_diesel", "डिपॉझिट आणि डिझेल यांची होणारी एकूण वजावट रक्कम", "Currency", 150),
+	("after_all", "दिलेले डिझेल होणारी रक्कम कपात वजा शिल्लक", "Currency", 160),
+	("final", "निव्वळ देय रक्कम", "Currency", 120),
 ]
-NUM = [c[0] for c in COLUMNS[3:]]
+NUM = [c[0] for c in COLUMNS[2:]]
 
 
 def execute(filters=None):
@@ -69,7 +68,6 @@ def contractor_rows(filters):
 		"""select s.parent, s.vehicle from `tabTractor Bill Slip` s
 		where s.parent in %(p)s and s.parenttype = 'Tractor Contractor Bill' and ifnull(s.vehicle, '') != ''
 		group by s.parent, s.vehicle order by s.vehicle""", {"p": [cstr(b.name) for b in bills]}, as_dict=True)
-	types = dict(frappe.db.sql("select tractor_number, vehicle_type from `tabTractor Number`"))
 	rows = []
 	for c, g in groups.items():
 		names = {cstr(b.name) for b in g["bills"]}  # bill names are integers, the child rows keep them as text
@@ -77,8 +75,7 @@ def contractor_rows(filters):
 		# every tractor the contractor was billed for, in the one row: "MH11AB1, MH11AB2"
 		# (older records spell one vehicle two ways, MH11 7749 and MH11-7749: it is listed once)
 		vehicles = list({vehicle_key(s.vehicle): s.vehicle for s in slips if cstr(s.parent) in names}.values())
-		kinds = sorted({types[v] for v in vehicles if types.get(v)})
-		r = {"row_type": "contractor", "name": g["name"], "vehicle_no": ", ".join(vehicles), "vehicle_type": ", ".join(kinds),
+		r = {"row_type": "contractor", "name": g["name"], "vehicle_no": ", ".join(vehicles),
 			"tonnage": sums("total_quantity"), "diesel_ltr": sums("total_diesel_qty"), "total_amount": sums("total_amount"),
 			"deposit": sums("deposit_deduction"), "diesel_amount": sums("other_deduction"), "final": sums("net_payable")}
 		derived(r, r["deposit"], r["diesel_amount"], r["total_amount"])
