@@ -2,7 +2,7 @@
 
 Weighbridge management and vehicle weight tracking system for Vyavantra.
 
-### Weighing Slip Entry Screen
+### Weighing Slip Entry Screen #
 
 One slip holds many trailers. Each trailer is measured independently, and the next trailer can be loaded while an earlier one is still unloading.
 
