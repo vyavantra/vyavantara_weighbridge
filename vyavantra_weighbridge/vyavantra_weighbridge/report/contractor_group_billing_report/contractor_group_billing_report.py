@@ -3,12 +3,25 @@
 
 import frappe
 from frappe import _
+from frappe.utils import cstr, flt
+
+from vyavantra_weighbridge.billing import contractor_group_on, group_rate_on
+from vyavantra_weighbridge.report_utils import shift_day
 
 # the two bill doctypes a group is billed through, and the doctype of their rows
 BILLS = (
 	("Tractor", "Tractor Contractor Bill", "Tractor Bill Slip", "c.diesel_qty", "c.diesel_amount"),
 	("Todani", "Todani Contractor Bill", "Weighbridge Bill Slip", "0", "0"),
 )
+
+
+# slips of a group's contractors that no bill holds yet: (bill type, bill doctype, its row doctype, the
+# contractor field of the slip, the flag the slip gets once billed)
+UNBILLED = (
+	("Tractor", "Tractor Contractor Bill", "Tractor Bill Slip", "transport_contractor", "tractor_bill"),
+	("Todani", "Todani Contractor Bill", "Weighbridge Bill Slip", "cutting_contractor", "todani_bill"),
+)
+NOT_CREATED = "Bill not created"
 
 
 def execute(filters=None):
@@ -46,7 +59,8 @@ def get_data(filters):
 	moves to another group later.
 	"""
 	rows = []
-	for bill_type, bill_doctype, child, diesel_qty, diesel_amount in BILLS:
+	billed = filters.bill_status != "Not Billed"
+	for bill_type, bill_doctype, child, diesel_qty, diesel_amount in BILLS if billed else ():
 		conditions = ["c.contractor_group = %(group)s", "b.docstatus < 2", "c.parenttype = %(bill_doctype)s"]
 		values = {"group": filters.contractor_group, "bill_doctype": bill_doctype}
 		if filters.from_date:
@@ -71,6 +85,8 @@ def get_data(filters):
 			values,
 			as_dict=True,
 		)
+	if filters.bill_status != "Billed" and (not filters.payment_status or filters.payment_status == "All"):
+		rows += unbilled_rows(filters)
 	rows.sort(key=lambda r: (r.slip_date, r.bill_type, int(r.bill) if str(r.bill).isdigit() else 0, str(r.slip or "")))
 	# Net Payable belongs to the whole bill (after diesel, deposit, advance and the rest), so it sits on the
 	# first row of each bill only; the total row then adds every bill once
@@ -80,4 +96,50 @@ def get_data(filters):
 		if key in shown:
 			r.net_payable = None
 		shown.add(key)
+	return rows
+
+
+def unbilled_rows(filters):
+	"""What the contractors of the group have brought so far, before any bill exists: the submitted slips that
+	no saved bill holds. The group and its rate are those of the slip's day, as a bill would take them; a day
+	the group has no rate for shows the tonnage and no amount."""
+	rows, groups, rates = [], {}, {}
+	for bill_type, bill_doctype, child, party_field, flag in UNBILLED:
+		conditions, values = "", {"bill_doctype": bill_doctype}
+		if filters.from_date:
+			conditions += " and ws.slip_date >= %(from_date)s"
+			values["from_date"] = filters.from_date
+		if filters.to_date:
+			conditions += " and ws.slip_date <= %(to_date)s"
+			values["to_date"] = filters.to_date
+		slips = frappe.db.sql(
+			f"""
+			select ws.name as slip, ws.slip_date, ws.vehicle_no as vehicle, ws.net_cane_weight,
+				ws.`{party_field}` as contractor, m.contractor_name, {shift_day("ws")} as day
+			from `tabWeighment Slip` ws left join `tabContractor Master` m on m.name = ws.`{party_field}`
+			where ws.docstatus = 1 and ifnull(ws.`{party_field}`, '') != '' and ifnull(ws.`{flag}`, '') = ''
+				and not exists (
+					select 1 from `tab{child}` c join `tab{bill_doctype}` b on b.name = c.parent
+					where c.parenttype = %(bill_doctype)s and c.slip = ws.name and b.docstatus < 2
+				) {conditions}
+			""",
+			values,
+			as_dict=True,
+		)
+		for s in slips:
+			key = (cstr(s.contractor), s.day)
+			if key not in groups:
+				groups[key] = contractor_group_on(s.contractor, s.day)
+			if groups[key] != filters.contractor_group:
+				continue
+			if s.day not in rates:
+				rates[s.day] = group_rate_on(filters.contractor_group, s.day)
+			rate = rates[s.day]
+			quantity = flt(flt(s.net_cane_weight) / 1000, 3)
+			rows.append(frappe._dict(
+				bill_type=bill_type, bill=NOT_CREATED, bill_doctype="", bill_status="Not Billed", payment_status="",
+				contractor_name=s.contractor_name, slip=s.slip, slip_date=s.slip_date, vehicle=s.vehicle,
+				quantity=quantity, rate=rate, amount=flt(quantity * rate, 2) if rate is not None else None,
+				diesel_qty=None, diesel_amount=None, net_payable=None,
+			))
 	return rows

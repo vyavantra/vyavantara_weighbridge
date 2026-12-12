@@ -8,5 +8,7 @@ frappe.query_reports["Contractor Group Billing Report"] = {
 		{ fieldname: "to_date", label: __("To Date"), fieldtype: "Date", default: frappe.datetime.get_today() },
 		{ fieldname: "payment_status", label: __("Payment Status"), fieldtype: "Select", default: "All",
 			options: "All\nUnpaid\nPartly Paid\nPaid" },
+		{ fieldname: "bill_status", label: __("Bill Status"), fieldtype: "Select", default: "All",
+			options: "All\nBilled\nNot Billed" },
 	],
 };
