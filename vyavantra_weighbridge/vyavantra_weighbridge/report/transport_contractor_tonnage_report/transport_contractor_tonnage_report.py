@@ -14,8 +14,8 @@ def execute(filters=None):
 	check_access()
 	filters = frappe._dict(filters or {})
 	columns = [
-		{"fieldname": "contractor_name", "label": "वाहतुकदाराचे नाव", "fieldtype": "Data", "width": 280},
-		{"fieldname": "vehicle_no", "label": "वाहन न", "fieldtype": "Data", "width": 240},
+		{"fieldname": "contractor_name", "label": "वाहतूकदाराचे नाव", "fieldtype": "Data", "width": 280},
+		{"fieldname": "vehicle_no", "label": "वाहन नं.", "fieldtype": "Data", "width": 240},
 		{"fieldname": "tonnage", "label": "एकूण टनेज", "fieldtype": "Float", "precision": 3, "width": 120},
 	]
 	if not (filters.from_date and filters.to_date):

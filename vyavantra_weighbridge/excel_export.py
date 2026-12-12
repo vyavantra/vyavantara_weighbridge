@@ -24,7 +24,7 @@ SPECS = {
 		"title": "दिनांक {from} ते {to} मध्ये ऊस वाहतूक केलेल्या तोडणी वाहतूकदारांचे टनेज बिल",
 		"season": True, "merge": 3,
 		"cols": [
-			("अनु", "sr", None, 6), ("वाहतुकदाराचे नाव", "name", None, 30), ("वाहन न", "vehicle_no", None, 24),
+			("अ.नं.", "sr", None, 6), ("वाहतूकदाराचे नाव", "name", None, 30), ("वाहन नं.", "vehicle_no", None, 24),
 			("एकूण टनेज", "tonnage", T3, 12), ("डिझेल लिटर", "diesel_ltr", T3, 12),
 			("एकूण वाहतूक रक्कम", "total_amount", T2, 16), ("वजा होणारी 10% डिपॉझिट रक्कम", "deposit", T2, 16),
 			("डिपॉझिट वजा जाता शिल्लक रक्कम", "after_deposit", T2, 16),
@@ -36,16 +36,16 @@ SPECS = {
 	"Cane Supplier Tonnage Report": {
 		"title": "दिनांक {from} ते {to} पर्यंत आलेल्या ऊसाचे बिल समरी", "season": False, "merge": 0,
 		"cols": [
-			("अनू", "sr", None, 6), ("कोड", "code", None, 10), ("शेतकरी नाव", "farmer_name", None, 34),
+			("अ.नं.", "sr", None, 6), ("कोड", "code", None, 10), ("शेतकरी नाव", "farmer_name", None, 34),
 			("बिल न", "bill_no", None, 14), ("गाव", "village", None, 22),
-			("एकूण", "tonnage", T3, 12), ("एकूण रक्कम", "amount", T2, 16),
+			("आज\nToday", "today", T3, 12), ("आज अखेर\nTodate", "tonnage", T3, 14), ("एकूण रक्कम", "amount", T2, 16),
 		],
 	},
 	"Transport Contractor Tonnage Report": {
 		"title": "दिनांक {from} ते {to} मध्ये ऊस वाहतूक केलेल्या वाहतूकदारांची टनेज यादी", "season": False, "merge": 0,
 		"cols": [
-			("अनू", "sr", None, 6), ("वाहतुकदाराचे नाव", "contractor_name", None, 36),
-			("वाहन न", "vehicle_no", None, 40), ("एकूण टनेज", "tonnage", T3, 14),
+			("अ.नं.", "sr", None, 6), ("वाहतूकदाराचे नाव", "contractor_name", None, 36),
+			("वाहन नं.", "vehicle_no", None, 40), ("एकूण टनेज", "tonnage", T3, 14),
 		],
 	},
 }
@@ -92,7 +92,7 @@ def download(report_name, filters=None):
 		c.border = box
 		c.fill = PatternFill("solid", fgColor="F2F2F2")
 		ws.column_dimensions[get_column_letter(i)].width = width
-	ws.row_dimensions[rowno].height = 62 if n > 8 else 20
+	ws.row_dimensions[rowno].height = 62 if n > 8 else (34 if any("\n" in c[0] for c in spec["cols"]) else 20)
 	ws.freeze_panes = ws.cell(rowno + 1, 1)
 	rowno += 1
 

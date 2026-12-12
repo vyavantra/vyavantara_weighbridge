@@ -9,8 +9,8 @@ from vyavantra_weighbridge.duplicates import vehicle_key
 STATUS = {"सर्व": None, "बाकी": "Unpaid", "अंशतः दिलेले": "Partly Paid", "दिलेले": "Paid"}
 
 COLUMNS = [
-	("name", "वाहतुकदाराचे नाव", "Data", 220),
-	("vehicle_no", "वाहन न", "Data", 120),
+	("name", "वाहतूकदाराचे नाव", "Data", 220),
+	("vehicle_no", "वाहन नं.", "Data", 120),
 	("tonnage", "एकूण टनेज", "Float", 110),
 	("diesel_ltr", "डिझेल लिटर", "Float", 100),
 	("total_amount", "एकूण वाहतूक रक्कम", "Currency", 120),

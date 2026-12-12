@@ -1,10 +1,10 @@
 <style>
-.wbr { font-family: "Noto Sans Devanagari", "Lohit Devanagari", "DejaVu Sans", Arial, sans-serif; font-size: 11px; color: #000; }
+.wbr { font-family: "Noto Sans Devanagari", "Lohit Devanagari", "DejaVu Sans", Arial, sans-serif; font-size: 16px; color: #000; }
 .wbr table.hd { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
 .wbr table.hd td { border: none; padding: 0; vertical-align: middle; }
 .wbr .co { text-align: center; font-weight: bold; font-size: 18px; }
 .wbr .ti { text-align: center; font-size: 12px; margin-top: 2px; text-decoration: underline; }
-.wbr table.dt { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+.wbr table.dt { width: 100%; table-layout: fixed; border-collapse: collapse; page-break-inside: auto; }
 .wbr thead { display: table-header-group; }
 .wbr tr { page-break-inside: avoid; }
 .wbr table.dt th, .wbr table.dt td { border: 1px solid #000; padding: 2px 4px; vertical-align: middle; }
@@ -21,7 +21,7 @@
 <td style="width: 18%;"></td>
 </tr></table>
 <table class="dt">
-<thead><tr><th style="width: 6%;">अनू</th><th>वाहतुकदाराचे नाव</th><th style="width: 24%;">वाहन न</th><th style="width: 12%;">एकूण टनेज</th></tr></thead>
+<thead><tr><th style="width: 5%;">अ.नं.</th><th style="width: 38%;">वाहतूकदाराचे नाव</th><th style="width: 43%;">वाहन नं.</th><th style="width: 14%;">एकूण टनेज</th></tr></thead>
 <tbody>
 {% for (var r = 0; r < data.length; r++) { var row = data[r]; %}
 {% if (row.row_type === "total") { %}

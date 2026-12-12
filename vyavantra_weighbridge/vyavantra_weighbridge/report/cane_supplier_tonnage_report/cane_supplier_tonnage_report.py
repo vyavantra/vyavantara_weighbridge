@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.utils import cstr, flt
+from frappe.utils import cstr, flt, getdate
 
 from vyavantra_weighbridge.report_utils import check_access, shift_day, shift_day_between, slip_day
 from vyavantra_weighbridge.vyavantra_weighbridge.doctype.weighment_slip.weighment_slip import get_rate_master_rates
@@ -20,7 +20,8 @@ def execute(filters=None):
 		{"fieldname": "farmer_name", "label": "शेतकरी नाव", "fieldtype": "Data", "width": 260},
 		{"fieldname": "bill_no", "label": "बिल न", "fieldtype": "Data", "width": 100},
 		{"fieldname": "village", "label": "गाव", "fieldtype": "Data", "width": 160},
-		{"fieldname": "tonnage", "label": "एकूण", "fieldtype": "Float", "precision": 3, "width": 110},
+		{"fieldname": "today", "label": "आज Today", "fieldtype": "Float", "precision": 3, "width": 100},
+		{"fieldname": "tonnage", "label": "आज अखेर Todate", "fieldtype": "Float", "precision": 3, "width": 120},
 		{"fieldname": "amount", "label": "एकूण रक्कम", "fieldtype": "Float", "precision": 2, "width": 130},
 	]
 	if not (filters.from_date and filters.to_date):
@@ -39,6 +40,7 @@ def execute(filters=None):
 
 	# the rate of the slip's day and delivery type, as the Farmer Bill takes it
 	rates, missing = {}, set()
+	to_day = getdate(filters.to_date)
 	per_farmer = {}
 	for s in slips:
 		day = slip_day(s.slip_date, s.slip_time, s.shift)
@@ -48,8 +50,10 @@ def execute(filters=None):
 			if not rates[key]:
 				missing.add((str(day), cstr(s.delivery_type)))
 		tons = flt(flt(s.net_cane_weight) / 1000, 3)
-		total = per_farmer.setdefault(s.farmer, [0, 0])
+		total = per_farmer.setdefault(s.farmer, [0, 0, 0])
 		total[0] += tons
+		if day == to_day:  # "Today": the slips of the To Date itself
+			total[2] += tons
 		total[1] += flt(tons * rates[key], 2)
 	if missing:
 		frappe.msgprint(
@@ -82,10 +86,11 @@ def execute(filters=None):
 		f = farmers.get(cstr(farmer)) or frappe._dict()
 		rows.append({
 			"code": cstr(farmer), "farmer_name": cstr(f.get("farmer_name")), "bill_no": ", ".join(cstr(b.name) for b in mine),
-			"village": cstr(f.get("village_name")), "tonnage": flt(per_farmer[farmer][0], 3), "amount": flt(per_farmer[farmer][1], 2),
+			"village": cstr(f.get("village_name")), "today": flt(per_farmer[farmer][2], 3) or None,
+			"tonnage": flt(per_farmer[farmer][0], 3), "amount": flt(per_farmer[farmer][1], 2),
 		})
 	for i, r in enumerate(rows, 1):
 		r["sr_no"] = i
 	if rows:
-		rows.append({"row_type": "total", "tonnage": flt(sum(r["tonnage"] for r in rows), 3), "amount": flt(sum(r["amount"] for r in rows), 2)})
+		rows.append({"row_type": "total", "today": flt(sum(flt(r["today"]) for r in rows), 3) or None, "tonnage": flt(sum(r["tonnage"] for r in rows), 3), "amount": flt(sum(r["amount"] for r in rows), 2)})
 	return columns, rows
